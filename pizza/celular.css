@@ -48,16 +48,17 @@ button:focus-visible,input:focus-visible{outline:4px solid #4b3fe0;outline-offse
 .deit #av{min-height:20px}
 u{text-decoration:none}
 /* modo difícil: joystick de um lado, botões empilhados do outro (.inv troca os lados) */
-.joy{position:absolute;width:var(--t);height:var(--t);transform:translate(-50%,-50%);border-radius:50%;background:radial-gradient(circle,#cdc6f3 0 38%,#e6e1fb 72%);border:5px solid #8d82e6;box-shadow:inset 0 5px 14px rgba(60,45,160,.28),0 5px 14px rgba(60,45,160,.16);pointer-events:none}
-.joy svg{position:absolute;inset:0;width:100%;height:100%;fill:#6a5ddb}
-.joy.on{border-color:#4b3fe0}
-.pino{position:absolute;left:27%;top:27%;width:46%;height:46%;border-radius:50%;background:radial-gradient(circle at 38% 30%,#8f86ff,#4b3fe0 55%,#372bb5);box-shadow:0 8px 16px rgba(40,28,130,.45),inset 0 -4px 8px rgba(20,10,90,.35)}
-.bts{position:absolute;right:16px;display:flex;flex-direction:column;align-items:center;gap:10px}
+.joy{position:absolute;width:var(--t);height:var(--t);transform:translate(-50%,-50%);border-radius:50%;background:radial-gradient(circle,#15103a 0 34%,#2c2366 64%,#3a2f82 100%);box-shadow:0 0 0 5px #fff,0 10px 24px rgba(40,28,120,.35),inset 0 6px 16px rgba(0,0,0,.5);pointer-events:none}
+.joy svg{position:absolute;inset:0;width:100%;height:100%;fill:#a79ff0}
+.joy.on svg{fill:#fff}
+.pino{position:absolute;left:24%;top:24%;width:52%;height:52%;border-radius:50%;background:radial-gradient(circle,#7a70f5 0 44%,#5a4fe6 47% 58%,#8d84ff 62%,#5347e0 100%);box-shadow:0 9px 16px rgba(0,0,0,.5),inset 0 2px 3px rgba(255,255,255,.55),inset 0 -5px 9px rgba(20,10,90,.5);transition:transform .11s ease-out}
+.joy.on .pino{transition:none}
+.bts{position:absolute;right:16px;display:flex;flex-direction:column;align-items:stretch;gap:12px;width:var(--g)}
 .inv .bts{right:auto;left:16px}
 .bt{display:flex;align-items:center;justify-content:center;text-align:center;padding:8px;border-radius:50%;color:#fff;font-weight:700;touch-action:none;line-height:1.1}
 .bt span{pointer-events:none}
-.bt.peg{width:var(--g);height:var(--g);background:#1b7f4b;font-size:max(15px,calc(var(--g)*.14))}
-.bt.usa{width:calc(var(--g)*.8);height:calc(var(--g)*.8);background:#c2410c;font-size:max(13px,calc(var(--g)*.12))}
+.bts .bt{flex:none;width:var(--g);height:var(--g);margin:0;font-size:max(14px,calc(var(--g)*.14))}
+.bt.peg{background:#1b7f4b}.bt.usa{background:#c2410c}
 .bt.nada{background:#cfcbe4;color:#4a4278}.bt.ap{transform:scale(.93);filter:brightness(1.15)}
 /* modo fácil: um botão por lugar */
 .mapa{position:absolute;inset:8px;display:grid;gap:6px;grid-template-columns:repeat(12,minmax(0,1fr));grid-auto-rows:1fr}

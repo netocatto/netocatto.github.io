@@ -59,22 +59,23 @@
   function anda(x, y) { C.poe({ x: Math.round(x * 100) / 100, y: Math.round(y * 100) / 100 }); }
   function botao(b, on, off) { var i = null; b.onpointerdown = function (e) { e.preventDefault(); e.stopPropagation(); if (i !== null) return; i = e.pointerId; try { b.setPointerCapture(i); } catch (x) { } b.classList.add('ap'); on(); }; b.onpointerup = b.onpointercancel = function (e) { if (e.pointerId !== i) return; i = null; b.classList.remove('ap'); if (off) off(); }; b.onkeydown = function (e) { if ((e.key === 'Enter' || e.key === ' ') && !e.repeat) { on(); if (off) setTimeout(off, 1400); } }; }
 
-  // joystick: fica desenhado no lugar de descanso e pula para baixo do dedo quando a pessoa toca em qualquer ponto livre
+  // joystick fixo, como o de um controle: a base nunca sai do lugar e a alavanca aponta para o dedo
   function deslizar(A) {
-    A.innerHTML = '<div class="joy"><svg viewBox="0 0 100 100" aria-hidden="true"><path d="M50 7l7 9H43ZM50 93l7-9H43ZM7 50l9-7v14ZM93 50l-9-7v14Z"/></svg><div class="pino"></div></div><div class="bts"><button class="bt usa" id="usa"><span></span></button><button class="bt peg" id="peg"><span></span></button></div>';
-    var joy = A.querySelector('.joy'), pino = A.querySelector('.pino'), bts = A.querySelector('.bts'), id = null, o, M = 54, casa = [0, 0];
-    function lugar(p) { joy.style.left = p[0] + 'px'; joy.style.top = p[1] + 'px'; }
+    A.innerHTML = '<div class="joy"><svg viewBox="0 0 100 100" aria-hidden="true"><path d="M50 5.500l6 7.500H44ZM50 94.500l6-7.500H44ZM5.500 50l7.500-6v12ZM94.500 50l-7.500-6v12Z"/></svg><div class="pino"></div></div><div class="bts"><button class="bt usa" id="usa"><span></span></button><button class="bt peg" id="peg"><span></span></button></div>';
+    var joy = A.querySelector('.joy'), pino = A.querySelector('.pino'), bts = A.querySelector('.bts'), id = null, M = 54, c = [0, 0];
     arruma = function () {                                 // tamanhos conforme a tela: celular ou tablet, em pé ou deitado
-      var W = A.clientWidth, H = A.clientHeight, g = Math.max(84, Math.min(190, W * .36, (H - 26) / 1.8)), t = Math.max(130, Math.min(230, W * .42, H - 24)), pe = Math.max(10, Math.min(H * .12, 110, H - g * 1.8 - 16)), meio = H - pe - g * .9 - 5;
-      A.style.setProperty('--g', g + 'px'); A.style.setProperty('--t', t + 'px'); bts.style.bottom = pe + 'px'; M = t * .34; meio = Math.max(t / 2 + 8, Math.min(H - t / 2 - 8, meio)); var x = Math.max(t / 2 + 12, Math.min(W * .25, 200)); casa = [inv ? W - x : x, meio]; if (id === null) lugar(casa);
+      var W = A.clientWidth, H = A.clientHeight, g = Math.max(80, Math.min(180, W * .34, (H - 32) / 2)), t = Math.max(140, Math.min(270, W * .46, H - 16)), pe = Math.max(10, Math.min(H * .12, 110, H - g * 2 - 22)), meio = H - pe - g - 6;
+      A.style.setProperty('--g', Math.round(g) + 'px'); A.style.setProperty('--t', Math.round(t) + 'px'); bts.style.bottom = pe + 'px'; M = t * .29;
+      var x = Math.max(t / 2 + 10, Math.min(W * .22, 210)); c = [inv ? W - x : x, Math.max(t / 2 + 8, Math.min(H - t / 2 - 8, meio))]; joy.style.left = c[0] + 'px'; joy.style.top = c[1] + 'px';
     }; arruma();
-    A.onpointerdown = function (e) { e.preventDefault(); if (id !== null) return; id = e.pointerId; try { A.setPointerCapture(id); } catch (x) { } o = ponto(A, e); lugar(o); joy.classList.add('on'); };
-    A.onpointermove = function (e) {
-      if (e.pointerId !== id) return; var p = ponto(A, e), dx = p[0] - o[0], dy = p[1] - o[1], d = Math.hypot(dx, dy);
-      if (d > M * 1.3) { var k = 1 - M * 1.3 / d; o[0] += dx * k; o[1] += dy * k; lugar(o); dx = p[0] - o[0]; dy = p[1] - o[1]; d = Math.hypot(dx, dy); } var l = d > M ? M / d : 1; pino.style.transform = 'translate(' + dx * l + 'px,' + dy * l + 'px)';
-      if (d < 8) return anda(0, 0); var f = Math.min(1, .35 + .65 * (d - 8) / (M * .8 - 8)); anda(dx / d * f, dy / d * f);
-    };
-    A.onpointerup = A.onpointercancel = function (e) { if (e.pointerId !== id) return; id = null; pino.style.transform = ''; joy.classList.remove('on'); lugar(casa); anda(0, 0); };
+    function move(e) {
+      var p = ponto(A, e), dx = p[0] - c[0], dy = p[1] - c[1], d = Math.hypot(dx, dy), l = d > M ? M / d : 1, k = d * l / M;   // k: 0 no centro, 1 na borda
+      pino.style.transform = 'translate(' + (dx * l).toFixed(1) + 'px,' + (dy * l).toFixed(1) + 'px)'; if (k < .18) return anda(0, 0);
+      var f = Math.min(1, .45 + .55 * (k - .18) / .45); anda(dx / d * f, dy / d * f);                                        // velocidade cheia a uns 2/3 do curso
+    }
+    A.onpointerdown = function (e) { e.preventDefault(); if (id !== null) return; var x = ponto(A, e)[0], W = A.clientWidth; if ((inv ? W - x : x) > Math.max(W * .58, 0)) return; id = e.pointerId; try { A.setPointerCapture(id); } catch (z) { } joy.classList.add('on'); vibra(8); move(e); };
+    A.onpointermove = function (e) { if (e.pointerId === id) move(e); };
+    A.onpointerup = A.onpointercancel = function (e) { if (e.pointerId !== id) return; id = null; pino.style.transform = ''; joy.classList.remove('on'); anda(0, 0); };
     botao($('peg'), pega); botao($('usa'), function () { usa(true); }, function () { usa(false); });
   }
 
