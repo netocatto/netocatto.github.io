@@ -2,7 +2,7 @@
 (function () {
   var $ = function (i) { return document.getElementById(i); }, cv = $('jogo'), cx = cv.getContext('2d'), P = window.PIZZA, MODOS = { facil: 'Fácil', dificil: 'Difícil' };
   var ITENS = ['bola', 'massa', 'molho', 'queijo', 'calabresa', 'manjericao', 'assada', 'queimada', 'caixa', 'ing_molho', 'ing_queijo', 'ing_calabresa', 'ing_manjericao', 'cebola', 'azeitona', 'ing_cebola', 'ing_azeitona'], img = {};
-  function foto(n, cb) { if (img[n]) return cb && cb(img[n]); var i = new Image(); i.onload = function () { img[n] = i; cb && cb(i); }; i.src = 'img/' + n + '.webp?v=3'; }
+  function foto(n, cb) { if (img[n]) return cb && cb(img[n]); var i = new Image(); i.onload = function () { img[n] = i; cb && cb(i); }; i.src = 'img/' + n + '.webp?v=4'; }
   foto('fundo', function (i) { $('fundo').getContext('2d').drawImage(i, 0, 0); }); ['fornos', 'meio', 'baixo', 'telefone', 'itens'].forEach(function (n) { foto(n); });
 
   // ---- som
@@ -18,7 +18,7 @@
   function comeca() { jogando = true; $('menu').hidden = true; $('entra').hidden = true; $('est').hidden = true; f.comeca(); $('hud').hidden = $('info').hidden = false; }
   function estado(o) {                                     // contadores (a, d, cm) avisam cada toque, mesmo que um pacote se perca
     if (!ant || ant.ss !== o.ss) ant = { ss: o.ss, a: o.a || 0, cm: o.cm ? o.cm[0] : 0, dn: o.d ? o.d[0] : 0 };
-    if (o.b && o.b !== boneco) { boneco = o.b; foto('b_' + boneco); } ctl = { x: o.x || 0, y: o.y || 0, u: o.u || 0 }; ms = o.r || null; pingar = o.pg;
+    if (o.b && o.b !== boneco) { boneco = o.b; foto('b_' + boneco); } ctl = { x: o.x || 0, y: o.y || 0, u: o.u || 0 }; ms = o.r || null; f.atraso = ms || 0; pingar = o.pg;
     if (f.modo === 'dificil') for (var n = Math.min(3, (o.a || 0) - ant.a); n > 0; n--) f.aperta(); ant.a = o.a || 0;
     if (o.d && o.d[0] !== ant.dn) { ant.dn = o.d[0]; if (f.modo === 'facil') f.vai(o.d[1]); }
     if (o.cm && o.cm[0] !== ant.cm) { ant.cm = o.cm[0]; var k = o.cm[1]; if (k === 'sai') return sai(); if (k === 'modo' && MODOS[o.cm[2]] && f.etapa !== 'jogo') { f.modo = o.cm[2]; espera(); } if (k === 'comeca' && f.etapa !== 'jogo') comeca(); if (k === 'para' && f.etapa === 'jogo') { f.etapa = 'sala'; espera(); } }

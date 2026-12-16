@@ -1,40 +1,42 @@
 // Fase de teste 2 (sexta à noite): regras puras (sem tela nem rede). Mundo de 1920x1080.
 (function (G) {
-  var VEL = 440, ALC = 72, CURVA = 95;
+  var R = 27, VEL = 420, ALC = 72, GUIA = 80, CURVA = 130, IMA = 90;
   var SABOR = { mussarela: ['molho', 'queijo'], marguerita: ['molho', 'queijo', 'manjericao'], calabresa: ['molho', 'queijo', 'calabresa', 'cebola'], vegetariana: ['molho', 'queijo', 'cebola', 'azeitona', 'manjericao'], 'da casa': ['molho', 'queijo', 'calabresa', 'azeitona'] };
   var ORDEM = ['mussarela', 'marguerita', 'calabresa'];     // os três primeiros pedidos ensinam; depois é sorteio
   var NOME = { molho: 'molho', queijo: 'queijo', calabresa: 'calabresa', cebola: 'cebola', azeitona: 'azeitona', manjericao: 'manjericão' };
   var ASSA = 8, QUEIMA = 14, ABRE = 1.2, PACIENCIA = 130, TEMPO = 240, META = [100, 200, 320];
-  // Corredores: o boneco só anda neles. [y, x inicial, x final] e [x, y inicial, y final]. Cada corredor deitado serve a uma fileira.
-  var HOR = [[405, 120, 1650], [690, 400, 1500], [868, 150, 1500]], VER = [[400, 405, 868], [950, 405, 868], [1500, 405, 868]];
+  // O boneco anda livre dentro da AREA e só desvia das mesas. Os corredores são invisíveis: servem para alinhar o caminho.
+  var AREA = [90, 400, 1690, 890], MESAS = [[502, 534, 878, 626], [1022, 534, 1398, 626]], HOR = [405, 690, 868], VER = [400, 950, 1500];
   var EST = {};
   function est(id, tipo, x, y0, y1, l, pontos, o) { var e = { id: id, tipo: tipo, x: x, r: [x - l, y0, x + l, y1], pontos: pontos }; for (var k in o || {}) e[k] = o[k]; EST[id] = e; }
   est('massa', 'massa', 120, 244, 356, 66, [[120, 405]], { ty: 200 });
   [['molho', 270], ['queijo', 420], ['calabresa', 570], ['cebola', 720], ['azeitona', 870], ['manjericao', 1020]].forEach(function (a) { est(a[0], 'ing', a[1], 244, 356, 66, [[a[1], 405]], { k: a[0], ty: 200 }); });
   est('forno1', 'forno', 1320, 200, 365, 130, [[1320, 405]], { i: 0, ty: 130 }); est('forno2', 'forno', 1650, 200, 365, 130, [[1650, 405]], { i: 1, ty: 130 });
-  [600, 780, 1120, 1300].forEach(function (x, i) { est('mesa' + (i + 1), 'mesa', x, 534, 626, 80, [[x, 690]], { i: i, ty: 560 }); });
+  [600, 780, 1120, 1300].forEach(function (x, i) { est('mesa' + (i + 1), 'mesa', x, 534, 626, 80, [[x, 690], [x, 500]], { i: i, ty: 560 }); });
   est('telefone', 'telefone', 150, 914, 1080, 70, [[150, 868]], { ty: 868 }); est('caixas', 'caixas', 431, 914, 1080, 110, [[431, 868]], { ty: 876 });
   est('entrega', 'entrega', 785, 914, 1080, 140, [[785, 868]], { ty: 884 }); est('lixeira', 'lixeira', 1200, 912, 962, 70, [[1200, 868]], {});
 
-  // menor caminho pelos corredores: nós = cruzamentos, pontas, saída e chegada
+  function bate(x, y) { if (x < AREA[0] || x > AREA[2] || y < AREA[1] || y > AREA[3]) return true; return MESAS.some(function (p) { var dx = x - Math.max(p[0], Math.min(x, p[2])), dy = y - Math.max(p[1], Math.min(y, p[3])); return dx * dx + dy * dy < R * R; }); }
+  function livre(a, b) { var d = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.ceil(d / 8); for (var i = 1; i < n; i++) if (bate(a[0] + (b[0] - a[0]) * i / n, a[1] + (b[1] - a[1]) * i / n)) return false; return true; }
+  // menor caminho: reto quando dá; senão, contornando as mesas pelos cruzamentos
   function caminho(de, ate) {
-    var P = [de, ate], i, j; HOR.forEach(function (h) { P.push([h[1], h[0]], [h[2], h[0]]); VER.forEach(function (v) { if (v[0] >= h[1] && v[0] <= h[2] && h[0] >= v[1] && h[0] <= v[2]) P.push([v[0], h[0]]); }); });
-    function liga(a, b) { return HOR.some(function (h) { return Math.abs(a[1] - h[0]) < 1 && Math.abs(b[1] - h[0]) < 1; }) || VER.some(function (v) { return Math.abs(a[0] - v[0]) < 1 && Math.abs(b[0] - v[0]) < 1; }); }
+    if (livre(de, ate)) return [ate]; var P = [de, ate], i, j; [455, 690].forEach(function (y) { [450, 950, 1450].forEach(function (x) { P.push([x, y]); }); });
     var d = P.map(function () { return 1e9; }), vem = [], feito = []; d[0] = 0;
-    for (;;) { var m = -1; for (i = 0; i < P.length; i++) if (!feito[i] && d[i] < 1e9 && (m < 0 || d[i] < d[m])) m = i; if (m < 0) return null; if (m === 1) break; feito[m] = 1; for (j = 0; j < P.length; j++) if (!feito[j] && liga(P[m], P[j])) { var g = d[m] + Math.abs(P[m][0] - P[j][0]) + Math.abs(P[m][1] - P[j][1]) + 1; if (g < d[j]) { d[j] = g; vem[j] = m; } } }
+    for (;;) { var m = -1; for (i = 0; i < P.length; i++) if (!feito[i] && d[i] < 1e9 && (m < 0 || d[i] < d[m])) m = i; if (m < 0) return null; if (m === 1) break; feito[m] = 1; for (j = 0; j < P.length; j++) if (!feito[j] && livre(P[m], P[j])) { var g = d[m] + Math.hypot(P[m][0] - P[j][0], P[m][1] - P[j][1]); if (g < d[j]) { d[j] = g; vem[j] = m; } } }
     var l = []; for (i = 1; i; i = vem[i]) l.unshift(P[i]); return l;
   }
-  // um passo de até "n" px pelos corredores; devolve [dx, dy] andados. Perto de um cruzamento, vira sozinho.
-  function passo(p, ix, iy, n) {
-    var eixos = Math.abs(ix) >= Math.abs(iy) ? ['x', 'y'] : ['y', 'x'], forte = Math.max(Math.abs(ix), Math.abs(iy)), k, r;
-    for (k = 0; k < 2; k++) {
-      var e = eixos[k], o = e === 'x' ? 'y' : 'x', v = e === 'x' ? ix : iy; if (Math.abs(v) < (k ? .35 * forte : .01)) continue; var s = v < 0 ? -1 : 1, faixas = e === 'x' ? HOR : VER, melhor = null;
-      faixas.forEach(function (f) { var longe = Math.abs(p[o] - f[0]), resta = s > 0 ? f[2] - p[e] : p[e] - f[1]; if (p[e] < f[1] - 1 || p[e] > f[2] + 1) return; if (longe > CURVA || resta < 1) return; if (longe > .5 && !(e === 'x' ? VER : HOR).some(function (c) { return Math.abs(p[e] - c[0]) < .6 && p[o] >= c[1] - 1 && p[o] <= c[2] + 1 && f[0] >= c[1] && f[0] <= c[2]; })) return; if (!melhor || longe < melhor[0]) melhor = [longe, f[0], resta]; });
-      if (!melhor) continue; r = { x: 0, y: 0 };
-      if (melhor[0] > .5) r[o] = Math.sign(melhor[1] - p[o]) * Math.min(n, melhor[0]); else { p[o] = melhor[1]; r[e] = s * Math.min(n, melhor[2]); }
-      p.x += r.x; p.y += r.y; return [r.x, r.y];
+  function perto1(L, v, max) { var m = null; L.forEach(function (x) { if (Math.abs(x - v) <= max && (m === null || Math.abs(x - v) < Math.abs(m - v))) m = x; }); return m; }
+  function limita(v, m) { return Math.max(-m, Math.min(m, v)); }
+  // anda um quadro com ajuda: alinha ao corredor invisível e, se a mesa barrar, escorrega para a passagem mais próxima
+  function passo(p, ix, iy, v, dt) {
+    var vx = ix * v, vy = iy * v, ax = Math.abs(ix), ay = Math.abs(iy), g;
+    if (ax > 2 * ay) { g = perto1(HOR, p.y, GUIA); if (g !== null) vy = limita((g - p.y) * 7, 170); } else if (ay > 2 * ax) { g = perto1(VER, p.x, GUIA); if (g !== null) vx = limita((g - p.x) * 7, 170); }
+    var n = Math.ceil(Math.max(Math.abs(vx), Math.abs(vy)) * dt / 6) || 1, i, dx = vx * dt / n, dy = vy * dt / n;
+    for (i = 0; i < n; i++) {
+      if (!bate(p.x + dx, p.y + dy)) { p.x += dx; p.y += dy; continue; } var foi = false;
+      if (dx && !bate(p.x + dx, p.y)) { p.x += dx; foi = ax > .3; } else if (dy && !bate(p.x, p.y + dy)) { p.y += dy; foi = ay > .3; } if (foi) continue;
+      if (ay > ax && (g = perto1(VER, p.x, CURVA)) !== null && p.y > 500 - R && p.y < 660) { var s = limita(g - p.x, v * dt / n); if (!bate(p.x + s, p.y)) p.x += s; }
     }
-    return null;
   }
 
   function Fase(som) {
@@ -42,7 +44,7 @@
   }
   var F = Fase.prototype;
   F.reinicia = function () {
-    this.p = { x: 950, y: 690, vx: 0, vy: 0, dir: 'frente', esq: false, passo: 0, mao: null }; this.mesas = [null, null, null, null]; this.fornos = [null, null]; this.pedidos = []; this.prox = 1.5; this.num = 0; this.din = 0; this.feitas = 0; this.perdidos = 0; this.resta = TEMPO; this.dica = {}; this.msg = null; this.rota = null; this.uso = 0; this.alvo = null; this.tocando = false;
+    this.p = { x: 950, y: 690, vx: 0, vy: 0, dir: 'frente', esq: false, passo: 0, mao: null }; this.mesas = [null, null, null, null]; this.fornos = [null, null]; this.pedidos = []; this.prox = 1.5; this.num = 0; this.din = 0; this.feitas = 0; this.perdidos = 0; this.resta = TEMPO; this.dica = {}; this.msg = null; this.rota = null; this.ima = null; this.andou = false; this.uso = 0; this.alvo = null; this.tocando = false;
   };
   F.comeca = function () { this.reinicia(); this.etapa = 'jogo'; this.diz('Valendo! Atenda o telefone', 'pedido'); this.som('pronto'); };
   F.estrelas = function () { var d = this.din; return META.filter(function (m) { return d >= m; }).length; };
@@ -98,7 +100,14 @@
       var r = this.rota, falta = VEL * dt;
       while (r.l.length && falta > 0) { var q = r.l[0], dx = q[0] - p.x, dy = q[1] - p.y, d = Math.hypot(dx, dy); if (d <= falta) { p.x = q[0]; p.y = q[1]; falta -= d; r.l.shift(); } else { p.x += dx / d * falta; p.y += dy / d * falta; falta = 0; } }
       if (!r.l.length && p.x === x0 && p.y === y0) { var ac = this.acoes(EST[r.id]); if (ac.u && ac.u[1] === 'abrir') abre = r.fez = true; else { this.rota = null; if (!r.fez && ac.p) { this.vira(EST[r.id]); ac.p[1](); } } }
-    } else if (m > .05) { var n = VEL * (.35 + .65 * m) * dt; while (n > .01) { var t = Math.min(4, n); if (!passo(p, ix, iy, t)) break; n -= t; } }
+    } else if (m > .05) { passo(p, ix, iy, VEL * (.35 + .65 * m), dt); this.andou = true; this.ima = null; }
+    else {
+      if (this.andou) {                                    // soltou: volta o que andou durante o atraso e encosta no lugar mais próximo
+        this.andou = false; var tr = Math.min(.2, .04 + (this.atraso || 0) / 2000), rx = p.x - p.vx * tr, ry = p.y - p.vy * tr, md = IMA, im = null;
+        for (var id in EST) EST[id].pontos.forEach(function (q) { var w = Math.hypot(q[0] - rx, q[1] - ry); if (w < md && livre([p.x, p.y], q)) { md = w; im = q; } }); this.ima = im;
+      }
+      if (this.ima) { var qx = this.ima[0] - p.x, qy = this.ima[1] - p.y, w = Math.hypot(qx, qy), z = 330 * dt; if (w <= z) { p.x = this.ima[0]; p.y = this.ima[1]; this.ima = null; } else { p.x += qx / w * z; p.y += qy / w * z; } }
+    }
     p.vx = (p.x - x0) / dt; p.vy = (p.y - y0) / dt;
     if (m > .05 && !p.vx && !p.vy && Math.abs(iy) > Math.abs(ix)) { p.dir = iy < 0 ? 'costas' : 'frente'; }   // sem saída: só olha para lá
     var vel = Math.hypot(p.vx, p.vy); if (vel > 30) { p.passo += vel * dt / 62; if (Math.abs(p.vx) > Math.abs(p.vy) * .8) { p.dir = 'lado'; p.esq = p.vx < 0; } else p.dir = p.vy < 0 ? 'costas' : 'frente'; } else p.passo = 0;
@@ -118,5 +127,5 @@
     return { d: [d.p ? d.p[0] : '', d.u ? d.u[0] : ''], a: this.alvo, r: this.rota ? this.rota.id : null, m: this.p.mao ? desc(this.p.mao) : '', pd: this.pedidos.map(function (q) { return [q.n, q.ok ? q.s : '', Math.round(q.p / PACIENCIA * 20) / 20]; }), g: this.msg ? [this.msg.n, this.msg.t, this.msg.k] : null, et: this.etapa, md: this.modo, tp: Math.ceil(this.resta), es: this.estrelas(), np: this.feitas, ms: ms, f: this.fornos.map(function (f) { return !f ? 0 : f.t < ASSA ? 1 : f.t < ASSA + QUEIMA ? 2 : 3; }), tl: this.tocando, din: this.din };
   };
   function desc(h) { return h.t === 'bola' ? 'massa' : h.t === 'ing' ? NOME[h.k] : h.st === 'queimada' ? 'pizza queimada' : h.cx ? 'pizza na caixa' : h.st === 'assada' ? 'pizza assada' : h.ing.length ? 'pizza crua com ' + h.ing.map(function (k) { return NOME[k]; }).join(', ') : 'massa aberta'; }
-  G.Fase = Fase; G.PIZZA = { CORES: ['#4b3fe0', '#c2255c', '#1b7f4b', '#b4460f', '#0b6472', '#7a2fb5'], EST: EST, NOME: NOME, META: META, TEMPO: TEMPO, ASSA: ASSA, QUEIMA: QUEIMA, PACIENCIA: PACIENCIA, SABOR: SABOR, HOR: HOR, VER: VER, caminho: caminho };
+  G.Fase = Fase; G.PIZZA = { CORES: ['#4b3fe0', '#c2255c', '#1b7f4b', '#b4460f', '#0b6472', '#7a2fb5'], EST: EST, NOME: NOME, META: META, TEMPO: TEMPO, ASSA: ASSA, QUEIMA: QUEIMA, PACIENCIA: PACIENCIA, SABOR: SABOR, bate: bate, caminho: caminho };
 })(typeof window !== 'undefined' ? window : globalThis);
