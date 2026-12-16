@@ -14,52 +14,60 @@ button:focus-visible,input:focus-visible{outline:4px solid #4b3fe0;outline-offse
 .bon{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
 .bon button{padding:4px 0 7px;border:3px solid #fff;border-radius:20px;background:rgba(255,255,255,.55);font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden}
 .bon button[aria-pressed=true]{background:#d9d3ff;border-color:#4b3fe0}
-.bon i{display:block;width:72px;height:72px;margin:0 auto;background:url(img/rostos.webp?v=1) 0 0/1296px 72px}
+.bon i{display:block;width:72px;height:72px;margin:0 auto;background:url(img/rostos.webp?v=2) 0 0/1296px 72px}
 .vai{position:fixed;left:16px;right:16px;bottom:calc(16px + env(safe-area-inset-bottom));max-width:428px;margin:0 auto;height:64px;border-radius:22px;background:#4b3fe0;color:#fff;font-size:23px;font-weight:700}
 .vai:disabled{opacity:.6}
 .erro{min-height:23px;margin:0 0 10px;text-align:center;font-weight:600;color:#b3132c}
-/* controle */
-.jogo{position:fixed;inset:0;display:flex;flex-direction:column;gap:8px;padding:calc(8px + env(safe-area-inset-top)) calc(10px + env(safe-area-inset-right)) calc(10px + env(safe-area-inset-bottom)) calc(10px + env(safe-area-inset-left));touch-action:none}
-.abas{display:flex;gap:6px}
-.abas button{flex:1;height:46px;border-radius:15px;background:rgba(255,255,255,.6);font-size:15px;font-weight:600;white-space:nowrap}
-.abas button[aria-pressed=true]{background:#231b58;color:#fff}
-.linha{display:flex;gap:6px;align-items:stretch;min-height:48px}
-#peds{flex:1;display:flex;gap:6px;overflow:hidden}
-#peds div{flex:0 1 auto;min-width:0;padding:6px 11px;border-radius:14px;background:#fff;font-size:14px;line-height:17px;overflow:hidden}
-#peds b{display:block;font-size:16px;line-height:19px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#peds .toca{background:#e0304a;color:#fff}
-#peds p{align-self:center;font-size:15px;padding-left:4px}
-#sair{flex:none;padding:0 12px;border-radius:14px;background:rgba(255,255,255,.7);font-size:14px;line-height:17px;font-weight:700}
-#prova{flex:none;padding:0 13px;border-radius:14px;background:#ffc93d;font-size:14px;line-height:17px;font-weight:700}
-#av{height:24px;text-align:center;font-weight:600;font-size:16px;line-height:24px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* controle: .deit = deitado, .gira = virado por dentro, para quem trava a rotação do aparelho */
+.jogo{position:fixed;left:0;top:0;width:100%;height:100%;display:flex;flex-direction:column;gap:8px;padding:calc(8px + env(safe-area-inset-top)) calc(10px + env(safe-area-inset-right)) calc(10px + env(safe-area-inset-bottom)) calc(10px + env(safe-area-inset-left));touch-action:none}
+.jogo.gira{transform-origin:0 0;transform:rotate(90deg) translateY(-100%)}
+.topo{display:flex;gap:6px;align-items:center;min-height:44px}
+.topo h2{flex:1;font-size:17px;line-height:20px;padding-left:4px;white-space:nowrap}
+.topo button{flex:none;height:44px;padding:0 13px;border-radius:14px;background:rgba(255,255,255,.75);font-size:15px;font-weight:700;white-space:nowrap}
+#peds{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;min-height:98px}
+#peds div{padding:6px 4px 7px;border-radius:16px;background:#fff;font-size:13px;line-height:15px;text-align:center}
+#peds b{display:block;font-size:16px;line-height:19px}
+#peds p{display:flex;flex-wrap:wrap;justify-content:center;margin-top:3px}
+#peds s{display:block;width:27px;height:24px;background-image:url(img/ings.webp?v=2);background-size:162px 24px}
+#peds .toca{background:#e0304a;color:#fff;display:flex;flex-direction:column;justify-content:center}
+#peds em{grid-column:1/4;align-self:center;text-align:center;font-style:normal;font-size:16px}
+#av{min-height:24px;text-align:center;font-weight:600;font-size:16px;line-height:20px;text-wrap:balance}
 #av.ruim{color:#b3132c}#av.bom{color:#14663a}
 #area{flex:1;min-height:0;position:relative;border-radius:30px;background:rgba(255,255,255,.42);border:2px solid #fff;overflow:hidden;touch-action:none}
-/* 1 direcional */
-.base{position:absolute;width:148px;height:148px;margin:-74px 0 0 -74px;border-radius:50%;background:rgba(75,63,224,.16);border:4px solid rgba(75,63,224,.45);pointer-events:none}
-.pino{position:absolute;left:50%;top:50%;width:72px;height:72px;margin:-36px 0 0 -36px;border-radius:50%;background:#4b3fe0;box-shadow:0 8px 18px rgba(50,35,150,.35)}
+.cima{display:flex;flex-direction:column;gap:8px}
+.deit{gap:5px}
+.deit .cima{flex-direction:row;gap:8px;align-items:stretch}
+.deit #peds{flex:1;min-height:52px}.deit .topo{flex:none;order:2}.deit .topo h2{display:none}.deit .topo button{height:52px}
+.deit #peds div{padding:4px 6px;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;column-gap:6px}.deit #peds u{display:none}.deit #peds p{margin:0;flex-wrap:nowrap}.deit #peds .toca{flex-direction:row}
+.deit #av{min-height:20px}
+u{text-decoration:none}
+/* modo difícil: arrasta em qualquer ponto livre, botões na direita */
+.dica{position:absolute;left:14px;right:14px;top:34%;transform:translateY(-50%);text-align:center;pointer-events:none;font-size:19px;font-weight:600;color:#4a4278}
+.deit .dica{left:20px;right:45%;top:50%}
+.dedo{position:absolute;width:112px;height:112px;margin:-56px 0 0 -56px;border-radius:50%;background:rgba(75,63,224,.18);border:4px solid #4b3fe0;pointer-events:none}
+.seta{position:absolute;left:50%;top:50%;width:0;height:0;margin:-11px 0 0;border:11px solid transparent;border-left:19px solid #4b3fe0;transform-origin:0 50%}
 .bt{position:absolute;display:flex;align-items:center;justify-content:center;text-align:center;padding:10px;border-radius:50%;color:#fff;font-weight:700;touch-action:none;line-height:1.1}
 .bt span{pointer-events:none}
-.bt.peg{right:16px;bottom:34px;width:136px;height:136px;background:#1b7f4b;font-size:20px}
-.bt.usa{right:34px;bottom:190px;width:100px;height:100px;background:#c2410c;font-size:16px}
-.bt.nada{opacity:.45}.bt.ap{transform:scale(.93);filter:brightness(1.15)}
-/* 2 deslizar */
-.dica{position:absolute;left:14px;right:14px;top:50%;transform:translateY(-50%);text-align:center;pointer-events:none}
-.dica b{display:block;font-size:29px;line-height:34px}
-.dica p{font-size:17px;margin-top:10px}
-.dedo{position:absolute;width:104px;height:104px;margin:-52px 0 0 -52px;border-radius:50%;background:rgba(75,63,224,.18);border:4px solid #4b3fe0;pointer-events:none}
-.dedo.usa{background:rgba(194,65,12,.28);border-color:#c2410c}
-.seta{position:absolute;left:50%;top:50%;width:0;height:0;margin:-11px 0 0;border:11px solid transparent;border-left:19px solid #4b3fe0;transform-origin:0 50%}
-/* 3 toque */
-.mapa{position:absolute;inset:8px;display:grid;gap:6px;grid-template-columns:repeat(20,minmax(0,1fr));grid-auto-rows:1fr}
-.mapa button{position:relative;border-radius:17px;background:#fff;font-size:12px;line-height:14px;font-weight:600;padding:3px 0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;overflow:hidden;touch-action:manipulation}
-.mapa i{display:block;width:60px;height:44px;background:url(img/itens.webp?v=1) 0 0/300px 132px;flex:none}
+.bt.peg{right:16px;bottom:24px;width:144px;height:144px;background:#1b7f4b;font-size:20px}
+.bt.usa{right:30px;bottom:184px;width:112px;height:112px;background:#c2410c;font-size:17px}
+.deit .bt.peg{right:20px;bottom:50%;margin-bottom:-78px}.deit .bt.usa{right:178px;bottom:14px}
+.bt.nada{background:#cfcbe4;color:#4a4278}.bt.ap{transform:scale(.93);filter:brightness(1.15)}
+/* modo fácil: um botão por lugar */
+.mapa{position:absolute;inset:8px;display:grid;gap:6px;grid-template-columns:repeat(12,minmax(0,1fr));grid-auto-rows:1fr}
+.mapa button{position:relative;border-radius:17px;background:#fff;font-size:15px;line-height:16px;font-weight:600;padding:3px 2px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;overflow:hidden;touch-action:manipulation}
+.mapa i{display:block;width:60px;height:44px;background:url(img/itens.webp?v=2) 0 0/300px 176px;flex:none}
 .mapa button.indo{background:#4b3fe0;color:#fff}
 .mapa button.pulsa{box-shadow:inset 0 0 0 4px #2fb866}
 .mapa button.mal{box-shadow:inset 0 0 0 4px #e0304a}
-.mapa svg{width:42px;height:38px;flex:none}
-@media(orientation:landscape) and (max-height:520px){
- .jogo{display:grid;grid-template-columns:auto 1fr;grid-template-rows:auto auto 1fr;gap:6px 8px}
- .abas{grid-column:1}.abas button{height:44px;padding:0 13px;flex:none}.linha{grid-column:2;min-height:44px}#av{grid-column:1/3;height:20px;line-height:20px}#area{grid-column:1/3}
- .bt.peg{bottom:34px;right:24px}.bt.usa{right:174px;bottom:14px}.mapa button{font-size:15px;flex-direction:row;gap:4px}
- .dica b{font-size:26px}
-}
+.mapa svg{width:42px;height:36px;flex:none}
+.deit .mapa{grid-template-columns:repeat(28,minmax(0,1fr))}.deit .mapa button{font-size:14px;line-height:15px}.deit .mapa i{width:52px;height:38px;background-size:260px 152.500px}.deit .mapa svg{height:32px}
+.deit #peds div{column-gap:4px;padding:4px 2px}.deit #peds b{font-size:15px}.deit #peds s{width:22.500px;height:20px;background-size:135px 20px}
+/* sala do administrador */
+.adm{max-width:460px;margin:0 auto;padding:22px 16px 24px;min-height:100%;display:flex;flex-direction:column;gap:14px}
+.adm h1{font-size:29px;line-height:34px;text-align:center}
+.adm>p{text-align:center}
+.modo{display:block;width:100%;padding:16px 18px;border:4px solid #fff;border-radius:24px;background:rgba(255,255,255,.6);text-align:left;font-size:16px;line-height:21px}
+.modo b{display:block;font-size:24px;line-height:30px}
+.modo[aria-pressed=true]{background:#fff;border-color:#4b3fe0}
+.adm .vai{position:static;width:100%;max-width:none;margin-top:8px}
+.leve{height:48px;background:none;font-weight:700}
