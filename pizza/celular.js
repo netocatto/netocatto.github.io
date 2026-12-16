@@ -4,7 +4,7 @@
   var $ = function (i) { return document.getElementById(i); }, app = $('app'), par = new URLSearchParams(location.search), EL = window.ELENCO;
   var mem = function (k, v) { try { if (v === undefined) return localStorage.getItem('pz_' + k); localStorage.setItem('pz_' + k, v); } catch (e) { } return null; };
   var vibra = function (p) { try { if (navigator.vibrate) navigator.vibrate(p); } catch (e) { } }, esc = function (s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
-  var boneco = mem('boneco') || 'bigode', cod = (par.get('sala') || '').toUpperCase(), st = { a: 0, cm: 0, dn: 0 }, v = {}, tela = '', gira = false, msgN = 0, tmsg = 0, dentro = false, solta = null;
+  var boneco = mem('boneco') || 'bigode', cod = (par.get('sala') || '').toUpperCase(), st = { a: 0, cm: 0, dn: 0 }, v = {}, tela = '', gira = false, inv = mem('inv') === '1', msgN = 0, tmsg = 0, dentro = false, solta = null;
   if (!EL.some(function (e) { return e[0] === boneco; })) boneco = 'bigode';
   var C = window.Rede.Celular({ view: function (x) { v = x; mostra(); }, rede: function (t) { aviso(t, 'ruim', !t); }, fora: function (m) { dentro = false; escolha(m); } });
   window.__cel = C;
@@ -39,11 +39,12 @@
   // ---- jogo
   function controle() {
     ult = {}; st.u = false;
-    app.innerHTML = '<div class="jogo" id="jg"><div class="cima"><div class="topo"><h2>Pedidos</h2><button id="vira"></button><button id="parar">Parar</button></div><div id="peds"></div></div><div id="av" role="status"></div><div id="area"></div></div>';
+    app.innerHTML = '<div class="jogo" id="jg"><div class="cima"><div class="topo"><h2>Pedidos</h2>' + (v.md === 'dificil' ? '<button id="inv" aria-label="Trocar os botões de lado">Inverter</button>' : '') + '<button id="vira"></button><button id="parar">Parar</button></div><div id="peds"></div></div><div id="av" role="status"></div><div id="area"></div></div>';
+    if ($('inv')) $('inv').onclick = function () { inv = !inv; mem('inv', inv ? '1' : '0'); vibra(12); posicao(); };   // canhoto ou destro
     $('vira').onclick = function () { gira = !gira; posicao(); }; var ts = null; $('parar').onclick = function () { var b = this; if (ts) { clearTimeout(ts); manda('para'); return; } b.textContent = 'Parar mesmo?'; ts = setTimeout(function () { ts = null; b.textContent = 'Parar'; }, 2500); };
     (v.md === 'facil' ? toque : deslizar)($('area')); posicao();
   }
-  function posicao() { var j = $('jg'); if (!j) return; var W = innerWidth, H = innerHeight, deit = (W > H) !== gira; j.className = 'jogo' + (deit ? ' deit' : '') + (gira ? ' gira' : ''); j.style.width = (gira ? H : W) + 'px'; j.style.height = (gira ? W : H) + 'px'; $('vira').textContent = deit ? 'Em pé' : 'Deitar'; ult = {}; mostra(); }
+  function posicao() { var j = $('jg'); if (!j) return; var W = innerWidth, H = innerHeight, deit = (W > H) !== gira; j.className = 'jogo' + (deit ? ' deit' : '') + (gira ? ' gira' : '') + (inv ? ' inv' : ''); j.style.width = (gira ? H : W) + 'px'; j.style.height = (gira ? W : H) + 'px'; $('vira').textContent = deit ? 'Em pé' : 'Deitar'; ult = {}; mostra(); }
   var larg = innerWidth > innerHeight; addEventListener('resize', function () { var l = innerWidth > innerHeight; if (l !== larg) { larg = l; gira = false; } posicao(); });   // girou o aparelho: volta ao natural
   function ponto(A, e) { var r = A.getBoundingClientRect(); return gira ? [e.clientY - r.top, r.right - e.clientX] : [e.clientX - r.left, e.clientY - r.top]; }
   function pega() { C.poe({ a: ++st.a }); vibra(18); }

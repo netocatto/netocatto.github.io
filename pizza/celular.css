@@ -51,6 +51,7 @@ u{text-decoration:none}
 .bt.peg{right:16px;bottom:24px;width:144px;height:144px;background:#1b7f4b;font-size:20px}
 .bt.usa{right:30px;bottom:184px;width:112px;height:112px;background:#c2410c;font-size:17px}
 .deit .bt.peg{right:20px;bottom:50%;margin-bottom:-78px}.deit .bt.usa{right:178px;bottom:14px}
+.inv .bt.peg{right:auto;left:16px}.inv .bt.usa{right:auto;left:30px}.deit.inv .bt.peg{left:20px}.deit.inv .bt.usa{left:178px}.deit.inv .dica{left:45%;right:20px}
 .bt.nada{background:#cfcbe4;color:#4a4278}.bt.ap{transform:scale(.93);filter:brightness(1.15)}
 /* modo fácil: um botão por lugar */
 .mapa{position:absolute;inset:8px;display:grid;gap:6px;grid-template-columns:repeat(12,minmax(0,1fr));grid-auto-rows:1fr}
