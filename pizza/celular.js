@@ -32,16 +32,20 @@
   var FS = window.PIZZA.FASES, assina = '';
   function nomeDe(b) { var e = EL.filter(function (x) { return x[0] === b; })[0]; return e ? e[1] : ''; }
   function estr(n) { var h = ''; for (var i = 0; i < 3; i++) h += '<svg viewBox="0 0 40 40" aria-hidden="true"><path d="M20 3l5 11 12 1.500-9 8 2.500 12L20 29.500 9.500 35.500 12 23.500l-9-8L15 14Z" fill="' + (i < n ? '#ffb703' : '#d5d0ea') + '"/></svg>'; return '<span class="estr" role="img" aria-label="' + n + ' de 3 estrelas">' + h + '</span>'; }
+  var EQ = window.PIZZA.EQ;
+  function cara(b) { var i = EL.findIndex(function (e) { return e[0] === b; }); return '<span' + (b === boneco ? ' class="eu"' : '') + '><i style="background-position:-' + i * 52 + 'px 0"></i>' + (b === boneco ? 'Você' : nomeDe(b).replace(' Carmela', '')) + '</span>'; }
   function sala() {
-    var a = JSON.stringify([v.et, v.adm, v.md, v.fa, v.js, v.rec]); if (a === assina) return; assina = a; window.scrollTo(0, window.scrollY);
-    var fim = v.et === 'fim', n = v.js.length, F = FS.filter(function (x) { return x.id === v.fa; })[0], falta = F.min - n, rec = v.rec || {};
-    var h = '<div class="adm"><h1>' + (fim ? 'R$ ' + v.din + ' ' + estr(v.es) : v.adm ? 'Você é o administrador' : 'Tudo pronto!') + '</h1>' + (fim ? '<p>' + v.np + (v.np === 1 ? ' pizza entregue' : ' pizzas entregues') + '</p>' : '') +
-      '<div class="turma">' + v.js.map(function (b) { var i = EL.findIndex(function (e) { return e[0] === b; }); return '<span' + (b === boneco ? ' class="eu"' : '') + '><i style="background-position:-' + i * 52 + 'px 0"></i>' + (b === boneco ? 'Você' : nomeDe(b).replace(' Carmela', '')) + '</span>'; }).join('') + '</div>';
-    if (v.adm) h += '<h2>Fase</h2>' + FS.map(function (x) { var r = rec[x.id]; return '<button class="modo" data-f="' + x.id + '" aria-pressed="' + (x.id === v.fa) + '"><b>' + x.id + '. ' + x.nome + (r ? estr(r[0]) : '') + '</b>' + x.desc + (r ? ' Recorde: R$ ' + r[1] + '.' : '') + '</button>'; }).join('') +
+    var a = JSON.stringify([v.et, v.adm, v.md, v.fa, v.js, v.rec, v.eqs]); if (a === assina) return; assina = a;
+    var fim = v.et === 'fim', n = v.js.length, F = FS.filter(function (x) { return x.id === v.fa; })[0], D = !!F.duelo, rec = v.rec || {}, eq = v.eqs || [], q0 = eq.filter(function (x) { return x === 0; }).length, q1 = eq.length - q0;
+    var falta = D ? (n < 2 ? 'Falta mais 1 pessoa' : n > 8 ? 'No máximo 8 pessoas' : !q0 || !q1 ? 'Uma equipe está vazia' : q0 > 4 || q1 > 4 ? 'No máximo 4 por equipe' : '') : n < F.min ? 'Falta mais 1 pessoa' : '', placar = fim && D && v.pl;
+    var h = '<div class="adm"><h1>' + (placar ? (v.pl[0] === v.pl[1] ? 'Empate!' : (v.pl[0] > v.pl[1]) === (v.eq === 0) ? 'Sua equipe venceu!' : 'Não foi dessa vez') : fim ? 'R$ ' + v.din + ' ' + estr(v.es) : v.adm ? 'Você é o administrador' : 'Tudo pronto!') + '</h1>' + (placar ? '<p>' + EQ[0][0] + ': R$ ' + v.pl[0] + '<br>' + EQ[1][0] + ': R$ ' + v.pl[1] + '</p>' : fim ? '<p>' + v.np + (v.np === 1 ? ' pizza entregue' : ' pizzas entregues') + '</p>' : '');
+    h += D ? '<div class="eqs">' + EQ.map(function (e, i) { return '<div style="border-color:' + e[1] + '"><b style="color:' + e[1] + '">' + e[0] + '</b><div class="turma">' + (v.js.filter(function (b, k) { return eq[k] === i; }).map(cara).join('') || '<p>Vazia</p>') + '</div></div>'; }).join('') + '</div><button class="modo tro"' + ((v.eq ? q0 : q1) >= 4 ? ' disabled' : '') + '><b>Mudar para a ' + EQ[1 - v.eq][0] + '</b></button>' : '<div class="turma">' + v.js.map(cara).join('') + '</div>';
+    if (v.adm) h += '<h2>Jeito de jogar</h2><div class="par"><button class="modo" data-f="' + (D ? 1 : F.id) + '" aria-pressed="' + !D + '"><b>Todos juntos</b>Uma cozinha para a turma.</button><button class="modo" data-f="' + (D ? F.id : 11) + '" aria-pressed="' + D + '"><b>Duas equipes</b>Tela dividida, até 4 em cada.</button></div>' +
+      '<h2>Cozinha</h2><div class="fases">' + FS.filter(function (x) { return !!x.duelo === D; }).map(function (x) { var r = rec[x.id]; return '<button class="modo" data-f="' + x.id + '" aria-pressed="' + (x.id === v.fa) + '"><b>' + (D ? '' : x.id + '. ') + x.nome + '</b>' + (r ? estr(r[0]) : '') + '</button>'; }).join('') + '</div><p class="desc">' + F.desc + (rec[F.id] ? ' Recorde: R$ ' + rec[F.id][1] + '.' : '') + '</p>' +
       '<h2>Controle</h2><div class="par"><button class="modo" data-m="facil" aria-pressed="' + (v.md === 'facil') + '"><b>Fácil</b>Toque no lugar e o boneco vai.</button><button class="modo" data-m="dificil" aria-pressed="' + (v.md === 'dificil') + '"><b>Difícil</b>Joystick e botões.</button></div>' +
-      '<button class="vai"' + (falta > 0 ? ' disabled' : '') + '>' + (falta > 0 ? 'Falta mais 1 pessoa' : n === 1 ? 'Treinar sozinho' : fim ? 'Jogar de novo' : 'Começar com ' + n) + '</button><button class="leve">Voltar ao menu na TV</button>';
-    else h += '<p>' + (fim ? 'O administrador escolhe a próxima partida.' : nomeDe(v.js[0]) + ' escolhe a fase e começa a partida.') + '</p><div class="modo"><b>' + F.id + '. ' + F.nome + '</b>' + F.desc + ' Controle ' + (v.md === 'facil' ? 'fácil' : 'difícil') + '.</div>';
-    app.innerHTML = h + '</div>'; if (!v.adm) return;
+      '<button class="vai"' + (falta ? ' disabled' : '') + '>' + (falta || (n === 1 ? 'Treinar sozinho' : fim ? 'Jogar de novo' : 'Começar com ' + n)) + '</button><button class="leve">Voltar ao menu na TV</button>';
+    else h += '<p>' + (fim ? 'O administrador escolhe a próxima partida.' : nomeDe(v.js[0]) + ' escolhe a cozinha e começa a partida.') + '</p><div class="modo"><b>' + (D ? '' : F.id + '. ') + F.nome + '</b>' + F.desc + ' Controle ' + (v.md === 'facil' ? 'fácil' : 'difícil') + '.</div>';
+    app.innerHTML = h + '</div>'; if (app.querySelector('.tro')) app.querySelector('.tro').onclick = function () { vibra(12); manda('eq'); }; if (!v.adm) return;
     [].forEach.call(app.querySelectorAll('[data-m],[data-f]'), function (b) { b.onclick = function () { vibra(12); if (b.dataset.m) manda('modo', b.dataset.m); else manda('fase', b.dataset.f); }; });
     app.querySelector('.vai').onclick = function () { this.disabled = true; trava(); manda('comeca'); }; app.querySelector('.leve').onclick = function () { manda('sai'); };
   }
@@ -90,19 +94,21 @@
   }
 
   var ICO = { tel: '<svg viewBox="0 0 40 36" aria-hidden="true"><path d="M4 31q0-13 10-14h12q10 1 10 14v2H4Z" fill="#c92a2a"/><circle cx="20" cy="26" r="6" fill="#fff"/><path d="M1 13Q2 4 9 4h22q7 0 8 9l-9 1v-4H10v4Z" fill="#e03131"/></svg>', forno: '<svg viewBox="0 0 40 36" aria-hidden="true"><path d="M3 34V18a17 15 0 0 1 34 0v16Z" fill="#b34a33"/><path d="M10 34V21a10 9 0 0 1 20 0v13Z" fill="#2e120e"/><path class="fg" d="M13 34q-1-8 5-12 1 4 3 5 1-3 3-5 5 6 3 12Z" fill="#ff8a1f"/></svg>', lixo: '<svg viewBox="0 0 40 36" aria-hidden="true"><path d="M9 11h22l-2 23H11Z" fill="#6f7d99"/><path d="M6 6h28v5H6ZM16 2h8v4h-8Z" fill="#4a5674"/></svg>', ok: '<svg viewBox="0 0 40 36" aria-hidden="true"><rect x="3" y="5" width="34" height="27" rx="8" fill="#2fb866"/><path d="M12 18l6 6 11-12" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg>' };
-  var IT = ['bola', 'massa', 'molho', 'queijo', 'calabresa', 'manjericao', 'assada', 'queimada', 'caixa', 'ing_molho', 'ing_queijo', 'ing_calabresa', 'ing_manjericao', 'cebola', 'azeitona', 'ing_cebola', 'ing_azeitona', 'balde', 'balde_cheio'];
+  var IT = ['bola', 'massa', 'molho', 'queijo', 'calabresa', 'manjericao', 'assada', 'queimada', 'caixa', 'ing_molho', 'ing_queijo', 'ing_calabresa', 'ing_manjericao', 'cebola', 'azeitona', 'ing_cebola', 'ing_azeitona', 'balde', 'balde_cheio', 'caixote'];
   function ic(n) { var i = IT.indexOf(n); return '<i style="background-position:' + (i % 5) * 25 + '% ' + Math.floor(i / 5) * 100 / 3 + '%"></i>'; }
   function mini(k) { return '<s style="background-position:' + ['molho', 'queijo', 'calabresa', 'cebola', 'azeitona', 'manjericao'].indexOf(k) * 20 + '% 0"></s>'; }
-  // um botão por lugar da fase: [lugar, colunas em pé (de 12), colunas deitado (de 28), conteúdo]
-  var ICM = { mesa: function (z, i) { return z ? ic(z === 'massa' ? 'bola' : z === 'pizza' ? 'massa' : 'ing_' + z) + cap(window.PIZZA.NOME[z] || z) : 'Mesa ' + (i + 1); } };
+  // um botão por lugar da fase: [lugar, colunas em pé (de 12), colunas deitado (de 28), conteúdo, destaque]
+  var ICM = { mesa: function (z, i) { return z ? ic(z === 'massa' ? 'bola' : z === 'pizza' ? 'massa' : z === 'caixote' ? z : 'ing_' + z) + cap(window.PIZZA.NOME[z] || z) : 'Mesa ' + (i + 1); } };
   function lugares() {
-    var F = FS.filter(function (x) { return x.id === v.fa; })[0], m6 = F.mesas.length > 4, o = [];
-    ['massa', 'molho', 'queijo', 'calabresa', 'cebola', 'azeitona', 'manjericao'].forEach(function (k, i) { o.push([k, i < 4 ? 3 : 4, 4, ic(i ? 'ing_' + k : 'bola') + (i ? cap(window.PIZZA.NOME[k]) : 'Massa'), 0]); });
-    F.mesas.forEach(function (x, i) { o.push(['mesa' + (i + 1), m6 ? 4 : 3, m6 ? 3 : 4, ICM.mesa(v.ms[i], i), 2]); });
-    [0, 1].forEach(function (i) { var s = v.f[i], t = ICO.forno + ['Forno ' + (i + 1), 'Assando…', 'Pronta!', 'Queimou'][s]; o.push(['forno' + (i + 1), 6, m6 ? 5 : 6, s ? t : t.replace('class="fg"', 'visibility="hidden"'), 0, ['', '', 'pulsa', 'mal'][s]]); });
-    o.push(['telefone', 3, 7, ICO.tel + 'Telefone', 1, v.tl ? 'pulsa' : ''], ['caixas', 3, 7, ic('caixa') + 'Caixas', 1], ['entrega', 3, 7, ICO.ok + 'Entrega', 1], ['lixeira', 3, 7, ICO.lixo + 'Lixo', 1]);
-    if (v.gt) { o.push(['baldes', 3, 7, ic('balde') + 'Baldes', 2]); var n = 0; v.gt.forEach(function (g, i) { if (g && n++ < 3) o.push(['goteira' + (i + 1), 3, 7, ic(g === 1 ? 'balde' : 'balde_cheio') + ['', 'Goteira!', 'Enchendo', 'Cheio!'][g], 2, ['', 'mal', '', 'pulsa'][g]]); }); for (; n < 3; n++) o.push(['', 3, 7, '', 2]); }
-    if (v.lz !== undefined) o.push(['gerador', 12, 28, v.lz ? 'Gerador ligado' : 'Ligar o gerador!', 1, v.lz ? '' : 'mal']);
+    var F = FS.filter(function (x) { return x.id === v.fa; })[0], nm = F.tm.length, falta = v.va || [], o = [], ex = F.pos.estoque ? 1 : 0, tot = nm + ex, pe = tot === 4 || tot === 8 ? 3 : 4, de = nm <= 4 ? 4 : tot <= 6 ? 3 : 2;   // deitado: mesas, estoque e fornos na mesma fileira
+    ['massa', 'molho', 'queijo', 'calabresa', 'cebola', 'azeitona', 'manjericao'].forEach(function (k, i) { var no = falta.indexOf(k) >= 0; o.push([k, i < 4 ? 3 : 4, 4, ic(i ? 'ing_' + k : 'bola') + (no ? 'Acabou!' : i ? cap(window.PIZZA.NOME[k]) : 'Massa'), no ? 'mal' : '']); });
+    F.tm.forEach(function (x, i) { o.push(['mesa' + (i + 1), pe, de, ICM.mesa(v.ms[i], i), '']); });
+    if (ex) o.push(['estoque', pe, tot === 8 ? 4 : de, ic('caixote') + 'Estoque', falta.length ? 'pulsa' : '']);
+    [0, 1].forEach(function (i) { var s = v.f[i], t = ICO.forno + ['Forno ' + (i + 1), 'Assando…', 'Pronta!', 'Queimou'][s]; o.push(['forno' + (i + 1), 6, (28 - nm * de - ex * (tot === 8 ? 4 : de)) / 2, s ? t : t.replace('class="fg"', 'visibility="hidden"'), ['', '', 'pulsa', 'mal'][s]]); });
+    o.push(['telefone', 3, 7, ICO.tel + 'Telefone', v.tl ? 'pulsa' : ''], ['caixas', 3, 7, ic('caixa') + 'Caixas', ''], ['entrega', 3, 7, ICO.ok + 'Entrega', ''], ['lixeira', 3, 7, ICO.lixo + 'Lixo', '']);
+    if (v.gt) { o.push(['baldes', 3, 7, ic('balde') + 'Baldes', '']); var n = 0; v.gt.forEach(function (g, i) { if (g && n++ < 3) o.push(['goteira' + (i + 1), 3, 7, ic(g === 1 ? 'balde' : 'balde_cheio') + ['', 'Goteira!', 'Enchendo', 'Cheio!'][g], ['', 'mal', '', 'pulsa'][g]]); }); for (; n < 3; n++) o.push(['', 3, 7, '', '']); }
+    if (v.lz !== undefined) o.push(['gerador', 12, 28, v.lz ? 'Gerador ligado' : 'Ligar o gerador!', v.lz ? '' : 'mal']);
+    o.forEach(function (l) { l[5] = v.zo && l[0] && !(F.est[l[0]].z & v.zo); });
     return o;
   }
   function toque(A) { A.innerHTML = '<div class="mapa" id="mapa"></div>'; var vai = function (e) { if (e.type === 'click' && e.detail) return; var b = e.target.closest('[data-l]'); if (!b) return; C.poe({ d: [++st.dn, b.dataset.l] }); vibra(15); }; $('mapa').onpointerdown = $('mapa').onclick = vai; }
@@ -120,7 +126,7 @@
     if (v.g && v.g[0] !== msgN) { msgN = v.g[0]; aviso(v.g[1], v.g[2]); if (v.g[2] === 'bom') vibra([30, 40, 60]); else if (v.g[2] === 'ruim') vibra(90); } else if (Date.now() - tmsg > 2800) aviso(v.m ? 'Na mão: ' + v.m : '');
     if (v.md === 'dificil') { var p = $('peg'), u = $('usa'); p.firstChild.textContent = v.d[0] || 'Pegar'; u.firstChild.textContent = v.d[1] ? 'Segure: ' + v.d[1].toLowerCase() : 'Usar'; p.classList.toggle('nada', !v.d[0]); u.classList.toggle('nada', !v.d[1]); return; }
     var deit = $('jg').classList.contains('deit');
-    $('mapa').className = 'mapa' + (v.gt || v.lz !== undefined ? ' cheio' : ''); poe('mapa', lugares().map(function (l) { if (!l[0]) return '<span style="grid-column:span ' + l[deit ? 2 : 1] + '"></span>'; return '<button data-l="' + l[0] + '" class="' + (v.r === l[0] ? 'indo ' : '') + (l[5] || '') + (v.ld >= 0 && l[4] !== 2 && l[4] !== v.ld ? ' longe' : '') + '" style="grid-column:span ' + l[deit ? 2 : 1] + '">' + l[3] + '</button>'; }).join(''));
+    $('mapa').className = 'mapa' + (v.gt || v.lz !== undefined ? ' cheio' : ''); poe('mapa', lugares().map(function (l) { if (!l[0]) return '<span style="grid-column:span ' + l[deit ? 2 : 1] + '"></span>'; return '<button data-l="' + l[0] + '" class="' + (v.r === l[0] ? 'indo ' : '') + l[4] + (l[5] ? ' longe' : '') + '" style="grid-column:span ' + l[deit ? 2 : 1] + '">' + l[3] + '</button>'; }).join(''));
   }
   setInterval(mostra, 700);
   escolha('');
