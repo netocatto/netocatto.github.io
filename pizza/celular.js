@@ -37,14 +37,21 @@
   }
 
   // ---- jogo
+  var IC = function (d) { return '<svg viewBox="0 0 28 28" aria-hidden="true">' + d + '</svg>'; };
+  var I_INV = IC('<path d="M9 5L3 11l6 6M3 11h14M19 11l6 6-6 6M25 17H11"/>'), I_PAR = IC('<rect x="6" y="6" width="16" height="16" rx="3" fill="currentColor"/>');
+  var I_DEIT = IC('<rect x="3" y="3" width="10" height="17" rx="2.500" opacity=".45"/><rect x="9" y="16" width="17" height="10" rx="2.500" fill="#fff"/><path d="M17 4q6 0 6 7M20 8.500l3 3 3-3"/>'), I_PE = IC('<rect x="2" y="15" width="17" height="10" rx="2.500" opacity=".45"/><rect x="15" y="8" width="10" height="17" rx="2.500" fill="#fff"/><path d="M4 11q0-7 7-7M8 1l3 3-3 3"/>');
+  var aberto = null;                                       // pedido com os ingredientes à mostra
   function controle() {
+    aberto = null;
     ult = {}; st.u = false;
-    app.innerHTML = '<div class="jogo" id="jg"><div class="cima"><div class="topo"><h2>Pedidos</h2>' + (v.md === 'dificil' ? '<button id="inv" aria-label="Trocar os botões de lado">Inverter</button>' : '') + '<button id="vira"></button><button id="parar">Parar</button></div><div id="peds"></div></div><div id="av" role="status"></div><div id="area"></div></div>';
+    app.innerHTML = '<div class="jogo" id="jg"><div class="cima"><div class="topo">' + (v.md === 'dificil' ? '<button id="inv" aria-label="Trocar os botões de lado">' + I_INV + '<span>Inverter</span></button>' : '') + '<button id="vira"></button><button id="parar">' + I_PAR + '<span>Parar</span></button></div><div id="peds"></div></div><div id="av" role="status"></div><div id="area"></div><div id="abre" hidden></div></div>';
     if ($('inv')) $('inv').onclick = function () { inv = !inv; mem('inv', inv ? '1' : '0'); vibra(12); posicao(); };   // canhoto ou destro
-    $('vira').onclick = function () { gira = !gira; posicao(); }; var ts = null; $('parar').onclick = function () { var b = this; if (ts) { clearTimeout(ts); manda('para'); return; } b.textContent = 'Parar mesmo?'; ts = setTimeout(function () { ts = null; b.textContent = 'Parar'; }, 2500); };
+    $('vira').onclick = function () { gira = !gira; posicao(); }; var ts = null; $('parar').onclick = function () { var b = this; if (ts) { clearTimeout(ts); manda('para'); return; } b.lastChild.textContent = 'Certeza?'; ts = setTimeout(function () { ts = null; b.lastChild.textContent = 'Parar'; }, 2500); };
+    $('abre').onpointerdown = function (e) { e.preventDefault(); aberto = null; mostra(); };
+    $('peds').onclick = function (e) { var b = e.target.closest('[data-p]'); if (!b) return; aberto = aberto === +b.dataset.p ? null : +b.dataset.p; vibra(10); mostra(); };
     (v.md === 'facil' ? toque : deslizar)($('area')); posicao();
   }
-  function posicao() { var j = $('jg'); if (!j) return; var W = innerWidth, H = innerHeight, deit = (W > H) !== gira; j.className = 'jogo' + (deit ? ' deit' : '') + (gira ? ' gira' : '') + (inv ? ' inv' : ''); j.style.width = (gira ? H : W) + 'px'; j.style.height = (gira ? W : H) + 'px'; $('vira').textContent = deit ? 'Em pé' : 'Deitar'; ult = {}; mostra(); }
+  function posicao() { var j = $('jg'); if (!j) return; var W = innerWidth, H = innerHeight, deit = (W > H) !== gira; j.className = 'jogo' + (deit ? ' deit' : '') + (gira ? ' gira' : '') + (inv ? ' inv' : ''); j.style.width = (gira ? H : W) + 'px'; j.style.height = (gira ? W : H) + 'px'; $('vira').innerHTML = (deit ? I_PE : I_DEIT) + '<span>' + (deit ? 'Em pé' : 'Deitar') + '</span>'; ult = {}; mostra(); }
   var larg = innerWidth > innerHeight; addEventListener('resize', function () { var l = innerWidth > innerHeight; if (l !== larg) { larg = l; gira = false; } posicao(); });   // girou o aparelho: volta ao natural
   function ponto(A, e) { var r = A.getBoundingClientRect(); return gira ? [e.clientY - r.top, r.right - e.clientX] : [e.clientX - r.left, e.clientY - r.top]; }
   function pega() { C.poe({ a: ++st.a }); vibra(18); }
@@ -80,7 +87,9 @@
   function mostra() {
     if (!dentro || !v.et) return; var q = v.et === 'jogo' ? 'jogo' + v.md : v.et; if (q !== tela) { tela = q; C.poe({ x: 0, y: 0, u: 0 }); if (v.et === 'jogo') controle(); else sala(); return; }
     if (v.et !== 'jogo') return;
-    poe('peds', (v.pd || []).map(function (q) { return q[1] ? '<div><u>Pedido ' + q[0] + '</u><b>' + cap(q[1]) + '</b><p>' + window.PIZZA.SABOR[q[1]].map(mini).join('') + '</p></div>' : '<div class="toca"><u>Pedido ' + q[0] + '</u><b>Atenda!</b></div>'; }).join('') || '<em>Nenhum pedido agora</em>');
+    var pd = v.pd || [], ab = pd.filter(function (q) { return q[0] === aberto && q[1]; })[0], CR = window.PIZZA.CORES; if (!ab) aberto = null;
+    poe('peds', pd.map(function (q) { var n = '<em style="background:' + CR[q[0] % CR.length] + '">' + q[0] + '</em>'; return q[1] ? '<button data-p="' + q[0] + '" aria-expanded="' + (q[0] === aberto) + '">' + n + '<b>' + cap(q[1]) + '</b></button>' : '<div class="toca">' + n + '<b>Atenda!</b></div>'; }).join('') || '<p>Nenhum pedido agora</p>');
+    $('abre').hidden = !ab; if (ab) { poe('abre', window.PIZZA.SABOR[ab[1]].map(function (k) { return '<span>' + mini(k) + cap(window.PIZZA.NOME[k]) + '</span>'; }).join('')); var rp = $('peds'); $('abre').style.top = (rp.offsetTop + rp.offsetHeight + 6) + 'px'; }
     if (v.g && v.g[0] !== msgN) { msgN = v.g[0]; aviso(v.g[1], v.g[2]); if (v.g[2] === 'bom') vibra([30, 40, 60]); else if (v.g[2] === 'ruim') vibra(90); } else if (Date.now() - tmsg > 2800) aviso(v.m ? 'Na mão: ' + v.m : '');
     if (v.md === 'dificil') { var p = $('peg'), u = $('usa'); p.firstChild.textContent = v.d[0] || 'Pegar'; u.firstChild.textContent = v.d[1] ? 'Segure: abrir massa' : 'Usar'; p.classList.toggle('nada', !v.d[0]); u.classList.toggle('nada', !v.d[1]); return; }
     var deit = $('jg').classList.contains('deit');
