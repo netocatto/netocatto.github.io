@@ -47,17 +47,17 @@ button:focus-visible,input:focus-visible{outline:4px solid #4b3fe0;outline-offse
 .deit #peds button,.deit #peds div{flex-direction:row;gap:6px}
 .deit #av{min-height:20px}
 u{text-decoration:none}
-/* modo difícil: arrasta em qualquer ponto livre, botões na direita */
-.dica{position:absolute;left:14px;right:14px;top:34%;transform:translateY(-50%);text-align:center;pointer-events:none;font-size:19px;font-weight:600;color:#4a4278}
-.deit .dica{left:20px;right:45%;top:50%}
-.dedo{position:absolute;width:112px;height:112px;margin:-56px 0 0 -56px;border-radius:50%;background:rgba(75,63,224,.18);border:4px solid #4b3fe0;pointer-events:none}
-.seta{position:absolute;left:50%;top:50%;width:0;height:0;margin:-11px 0 0;border:11px solid transparent;border-left:19px solid #4b3fe0;transform-origin:0 50%}
-.bt{position:absolute;display:flex;align-items:center;justify-content:center;text-align:center;padding:10px;border-radius:50%;color:#fff;font-weight:700;touch-action:none;line-height:1.1}
+/* modo difícil: joystick de um lado, botões empilhados do outro (.inv troca os lados) */
+.joy{position:absolute;width:var(--t);height:var(--t);transform:translate(-50%,-50%);border-radius:50%;background:radial-gradient(circle,#cdc6f3 0 38%,#e6e1fb 72%);border:5px solid #8d82e6;box-shadow:inset 0 5px 14px rgba(60,45,160,.28),0 5px 14px rgba(60,45,160,.16);pointer-events:none}
+.joy svg{position:absolute;inset:0;width:100%;height:100%;fill:#6a5ddb}
+.joy.on{border-color:#4b3fe0}
+.pino{position:absolute;left:27%;top:27%;width:46%;height:46%;border-radius:50%;background:radial-gradient(circle at 38% 30%,#8f86ff,#4b3fe0 55%,#372bb5);box-shadow:0 8px 16px rgba(40,28,130,.45),inset 0 -4px 8px rgba(20,10,90,.35)}
+.bts{position:absolute;right:16px;display:flex;flex-direction:column;align-items:center;gap:10px}
+.inv .bts{right:auto;left:16px}
+.bt{display:flex;align-items:center;justify-content:center;text-align:center;padding:8px;border-radius:50%;color:#fff;font-weight:700;touch-action:none;line-height:1.1}
 .bt span{pointer-events:none}
-.bt.peg{right:16px;bottom:24px;width:144px;height:144px;background:#1b7f4b;font-size:20px}
-.bt.usa{right:30px;bottom:184px;width:112px;height:112px;background:#c2410c;font-size:17px}
-.deit .bt.peg{right:20px;bottom:50%;margin-bottom:-78px}.deit .bt.usa{right:178px;bottom:14px}
-.inv .bt.peg{right:auto;left:16px}.inv .bt.usa{right:auto;left:30px}.deit.inv .bt.peg{left:20px}.deit.inv .bt.usa{left:178px}.deit.inv .dica{left:45%;right:20px}
+.bt.peg{width:var(--g);height:var(--g);background:#1b7f4b;font-size:max(15px,calc(var(--g)*.14))}
+.bt.usa{width:calc(var(--g)*.8);height:calc(var(--g)*.8);background:#c2410c;font-size:max(13px,calc(var(--g)*.12))}
 .bt.nada{background:#cfcbe4;color:#4a4278}.bt.ap{transform:scale(.93);filter:brightness(1.15)}
 /* modo fácil: um botão por lugar */
 .mapa{position:absolute;inset:8px;display:grid;gap:6px;grid-template-columns:repeat(12,minmax(0,1fr));grid-auto-rows:1fr}

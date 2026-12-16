@@ -40,9 +40,9 @@
   var IC = function (d) { return '<svg viewBox="0 0 28 28" aria-hidden="true">' + d + '</svg>'; };
   var I_INV = IC('<path d="M9 5L3 11l6 6M3 11h14M19 11l6 6-6 6M25 17H11"/>'), I_PAR = IC('<rect x="6" y="6" width="16" height="16" rx="3" fill="currentColor"/>');
   var I_DEIT = IC('<rect x="3" y="3" width="10" height="17" rx="2.500" opacity=".45"/><rect x="9" y="16" width="17" height="10" rx="2.500" fill="#fff"/><path d="M17 4q6 0 6 7M20 8.500l3 3 3-3"/>'), I_PE = IC('<rect x="2" y="15" width="17" height="10" rx="2.500" opacity=".45"/><rect x="15" y="8" width="10" height="17" rx="2.500" fill="#fff"/><path d="M4 11q0-7 7-7M8 1l3 3-3 3"/>');
-  var aberto = null;                                       // pedido com os ingredientes à mostra
+  var arruma = null, aberto = null;                                       // pedido com os ingredientes à mostra
   function controle() {
-    aberto = null;
+    aberto = arruma = null;
     ult = {}; st.u = false;
     app.innerHTML = '<div class="jogo" id="jg"><div class="cima"><div class="topo">' + (v.md === 'dificil' ? '<button id="inv" aria-label="Trocar os botões de lado">' + I_INV + '<span>Inverter</span></button>' : '') + '<button id="vira"></button><button id="parar">' + I_PAR + '<span>Parar</span></button></div><div id="peds"></div></div><div id="av" role="status"></div><div id="area"></div><div id="abre" hidden></div></div>';
     if ($('inv')) $('inv').onclick = function () { inv = !inv; mem('inv', inv ? '1' : '0'); vibra(12); posicao(); };   // canhoto ou destro
@@ -51,7 +51,7 @@
     $('peds').onclick = function (e) { var b = e.target.closest('[data-p]'); if (!b) return; aberto = aberto === +b.dataset.p ? null : +b.dataset.p; vibra(10); mostra(); };
     (v.md === 'facil' ? toque : deslizar)($('area')); posicao();
   }
-  function posicao() { var j = $('jg'); if (!j) return; var W = innerWidth, H = innerHeight, deit = (W > H) !== gira; j.className = 'jogo' + (deit ? ' deit' : '') + (gira ? ' gira' : '') + (inv ? ' inv' : ''); j.style.width = (gira ? H : W) + 'px'; j.style.height = (gira ? W : H) + 'px'; $('vira').innerHTML = (deit ? I_PE : I_DEIT) + '<span>' + (deit ? 'Em pé' : 'Deitar') + '</span>'; ult = {}; mostra(); }
+  function posicao() { var j = $('jg'); if (!j) return; var W = innerWidth, H = innerHeight, deit = (W > H) !== gira; j.className = 'jogo' + (deit ? ' deit' : '') + (gira ? ' gira' : '') + (inv ? ' inv' : ''); j.style.width = (gira ? H : W) + 'px'; j.style.height = (gira ? W : H) + 'px'; $('vira').innerHTML = (deit ? I_PE : I_DEIT) + '<span>' + (deit ? 'Em pé' : 'Deitar') + '</span>'; if (arruma) arruma(); ult = {}; mostra(); }
   var larg = innerWidth > innerHeight; addEventListener('resize', function () { var l = innerWidth > innerHeight; if (l !== larg) { larg = l; gira = false; } posicao(); });   // girou o aparelho: volta ao natural
   function ponto(A, e) { var r = A.getBoundingClientRect(); return gira ? [e.clientY - r.top, r.right - e.clientX] : [e.clientX - r.left, e.clientY - r.top]; }
   function pega() { C.poe({ a: ++st.a }); vibra(18); }
@@ -59,16 +59,22 @@
   function anda(x, y) { C.poe({ x: Math.round(x * 100) / 100, y: Math.round(y * 100) / 100 }); }
   function botao(b, on, off) { var i = null; b.onpointerdown = function (e) { e.preventDefault(); e.stopPropagation(); if (i !== null) return; i = e.pointerId; try { b.setPointerCapture(i); } catch (x) { } b.classList.add('ap'); on(); }; b.onpointerup = b.onpointercancel = function (e) { if (e.pointerId !== i) return; i = null; b.classList.remove('ap'); if (off) off(); }; b.onkeydown = function (e) { if ((e.key === 'Enter' || e.key === ' ') && !e.repeat) { on(); if (off) setTimeout(off, 1400); } }; }
 
+  // joystick: fica desenhado no lugar de descanso e pula para baixo do dedo quando a pessoa toca em qualquer ponto livre
   function deslizar(A) {
-    A.innerHTML = '<div class="dica">Arraste em qualquer ponto para andar</div><div class="dedo" hidden><div class="seta" hidden></div></div><button class="bt usa" id="usa"><span></span></button><button class="bt peg" id="peg"><span></span></button>';
-    var dedo = A.querySelector('.dedo'), seta = A.querySelector('.seta'), dica = A.querySelector('.dica'), id = null, o, M = 54;
-    function lugar() { dedo.style.left = o[0] + 'px'; dedo.style.top = o[1] + 'px'; }
-    A.onpointerdown = function (e) { e.preventDefault(); if (id !== null) return; id = e.pointerId; try { A.setPointerCapture(id); } catch (x) { } o = ponto(A, e); lugar(); dedo.hidden = false; seta.hidden = true; dica.hidden = true; };
+    A.innerHTML = '<div class="joy"><svg viewBox="0 0 100 100" aria-hidden="true"><path d="M50 7l7 9H43ZM50 93l7-9H43ZM7 50l9-7v14ZM93 50l-9-7v14Z"/></svg><div class="pino"></div></div><div class="bts"><button class="bt usa" id="usa"><span></span></button><button class="bt peg" id="peg"><span></span></button></div>';
+    var joy = A.querySelector('.joy'), pino = A.querySelector('.pino'), bts = A.querySelector('.bts'), id = null, o, M = 54, casa = [0, 0];
+    function lugar(p) { joy.style.left = p[0] + 'px'; joy.style.top = p[1] + 'px'; }
+    arruma = function () {                                 // tamanhos conforme a tela: celular ou tablet, em pé ou deitado
+      var W = A.clientWidth, H = A.clientHeight, g = Math.max(84, Math.min(190, W * .36, (H - 26) / 1.8)), t = Math.max(130, Math.min(230, W * .42, H - 24)), pe = Math.max(10, Math.min(H * .12, 110, H - g * 1.8 - 16)), meio = H - pe - g * .9 - 5;
+      A.style.setProperty('--g', g + 'px'); A.style.setProperty('--t', t + 'px'); bts.style.bottom = pe + 'px'; M = t * .34; meio = Math.max(t / 2 + 8, Math.min(H - t / 2 - 8, meio)); var x = Math.max(t / 2 + 12, Math.min(W * .25, 200)); casa = [inv ? W - x : x, meio]; if (id === null) lugar(casa);
+    }; arruma();
+    A.onpointerdown = function (e) { e.preventDefault(); if (id !== null) return; id = e.pointerId; try { A.setPointerCapture(id); } catch (x) { } o = ponto(A, e); lugar(o); joy.classList.add('on'); };
     A.onpointermove = function (e) {
-      if (e.pointerId !== id) return; var p = ponto(A, e), dx = p[0] - o[0], dy = p[1] - o[1], d = Math.hypot(dx, dy); if (d < 8) { seta.hidden = true; return anda(0, 0); }
-      if (d > M) { o[0] += dx * (1 - M / d); o[1] += dy * (1 - M / d); lugar(); } seta.hidden = false; seta.style.transform = 'rotate(' + Math.atan2(dy, dx) + 'rad) translateX(' + Math.min(46, d) + 'px)'; var f = Math.min(1, .35 + .65 * (d - 8) / (M * .8 - 8)); anda(dx / d * f, dy / d * f);
+      if (e.pointerId !== id) return; var p = ponto(A, e), dx = p[0] - o[0], dy = p[1] - o[1], d = Math.hypot(dx, dy);
+      if (d > M * 1.3) { var k = 1 - M * 1.3 / d; o[0] += dx * k; o[1] += dy * k; lugar(o); dx = p[0] - o[0]; dy = p[1] - o[1]; d = Math.hypot(dx, dy); } var l = d > M ? M / d : 1; pino.style.transform = 'translate(' + dx * l + 'px,' + dy * l + 'px)';
+      if (d < 8) return anda(0, 0); var f = Math.min(1, .35 + .65 * (d - 8) / (M * .8 - 8)); anda(dx / d * f, dy / d * f);
     };
-    A.onpointerup = A.onpointercancel = function (e) { if (e.pointerId !== id) return; id = null; dedo.hidden = true; anda(0, 0); };
+    A.onpointerup = A.onpointercancel = function (e) { if (e.pointerId !== id) return; id = null; pino.style.transform = ''; joy.classList.remove('on'); lugar(casa); anda(0, 0); };
     botao($('peg'), pega); botao($('usa'), function () { usa(true); }, function () { usa(false); });
   }
 

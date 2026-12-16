@@ -1,6 +1,6 @@
 // Fase de teste 2 (sexta à noite): regras puras (sem tela nem rede). Mundo de 1920x1080.
 (function (G) {
-  var R = 27, VEL = 420, ALC = 72, GUIA = 80, CURVA = 130, IMA = 90;
+  var R = 27, VEL = 420, ALC = 72, GUIA = 55, CURVA = 130, IMA = 42;
   var SABOR = { mussarela: ['molho', 'queijo'], marguerita: ['molho', 'queijo', 'manjericao'], calabresa: ['molho', 'queijo', 'calabresa', 'cebola'], vegetariana: ['molho', 'queijo', 'cebola', 'azeitona', 'manjericao'], 'da casa': ['molho', 'queijo', 'calabresa', 'azeitona'] };
   var ORDEM = ['mussarela', 'marguerita', 'calabresa'];     // os três primeiros pedidos ensinam; depois é sorteio
   var NOME = { molho: 'molho', queijo: 'queijo', calabresa: 'calabresa', cebola: 'cebola', azeitona: 'azeitona', manjericao: 'manjericão' };
@@ -102,9 +102,9 @@
       if (!r.l.length && p.x === x0 && p.y === y0) { var ac = this.acoes(EST[r.id]); if (ac.u && ac.u[1] === 'abrir') abre = r.fez = true; else { this.rota = null; if (!r.fez && ac.p) { this.vira(EST[r.id]); ac.p[1](); } } }
     } else if (m > .05) { passo(p, ix, iy, VEL * (.35 + .65 * m), dt); this.andou = true; this.ima = null; }
     else {
-      if (this.andou) {                                    // soltou: volta o que andou durante o atraso e encosta no lugar mais próximo
-        this.andou = false; var tr = Math.min(.2, .04 + (this.atraso || 0) / 2000), rx = p.x - p.vx * tr, ry = p.y - p.vy * tr, md = IMA, im = null;
-        for (var id in EST) EST[id].pontos.forEach(function (q) { var w = Math.hypot(q[0] - rx, q[1] - ry); if (w < md && livre([p.x, p.y], q)) { md = w; im = q; } }); this.ima = im;
+      if (this.andou) {                                    // soltou bem perto (42 px) de um lugar em que dá para fazer algo: encosta nele. Longe, fica onde parou.
+        this.andou = false; var tr = Math.min(.15, (this.atraso || 0) / 1000), rx = p.x - p.vx * tr, ry = p.y - p.vy * tr, md = 1e9, im = null;
+        for (var id in EST) { var ac1 = this.acoes(EST[id]); if (!ac1.p && !ac1.u) continue; EST[id].pontos.forEach(function (q) { var w = Math.min(Math.hypot(q[0] - rx, q[1] - ry), Math.hypot(q[0] - p.x, q[1] - p.y)); if (w <= IMA && w < md && livre([p.x, p.y], q)) { md = w; im = q; } }); } this.ima = im;
       }
       if (this.ima) { var qx = this.ima[0] - p.x, qy = this.ima[1] - p.y, w = Math.hypot(qx, qy), z = 330 * dt; if (w <= z) { p.x = this.ima[0]; p.y = this.ima[1]; this.ima = null; } else { p.x += qx / w * z; p.y += qy / w * z; } }
     }
