@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex">
-<title>Pizzaria: fase de teste</title>
+<title>Pizzaria</title>
 <style>
 @font-face{font-family:Outfit;src:url(../fonts/outfit.woff2) format("woff2");font-weight:100 900;font-display:block}
 *{box-sizing:border-box;margin:0}
@@ -16,16 +16,23 @@ body{background:#1d1638;color:#231b58;font-family:Outfit,system-ui,sans-serif;ov
 #hud{position:absolute;left:1.9rem;right:1.6rem;top:1rem;display:flex;gap:.8rem;align-items:flex-start;font-weight:700}
 .ped{position:relative;display:flex;gap:.8rem;width:25.2rem;height:9rem;padding:.5rem .6rem 1.2rem .6rem;border-radius:1.5rem;background:#fff}
 .ped em{position:absolute;left:-.5rem;top:-.4rem;min-width:3.6rem;height:3.6rem;padding:0 .7rem;border-radius:1.8rem;border:.25rem solid #fff;color:#fff;font:700 2.3rem/3.1rem Outfit,sans-serif;text-align:center;z-index:1}
-.pz{flex:none;width:7.2rem;height:7.2rem;background:url(img/sabores.webp?v=2) 0 0/36rem 7.2rem}
+.pz{flex:none;width:7.2rem;height:7.2rem;background:url(img/sabores.webp?v=2) 0 0/500% 100%}
 .ped u{display:block;text-decoration:none;font-size:1.2rem;line-height:1.4rem;color:#5b5486}
 .ped strong{display:block;font-size:2.4rem;line-height:3.2rem;margin-top:.3rem;white-space:nowrap}
 .ings{display:flex;gap:.1rem;margin-top:.1rem}
-.ings s{display:block;width:3.1rem;height:2.756rem;flex:none;background-image:url(img/ings.webp?v=2);background-size:18.6rem 2.756rem}
+.ings s{display:block;width:3.1rem;height:2.756rem;flex:none;background-image:url(img/ings.webp?v=2);background-size:600% 100%}
 .ped i{position:absolute;left:1rem;right:1rem;bottom:.5rem;height:.5rem;border-radius:1rem;background:#e2e5f1;overflow:hidden}
 .ped i b{display:block;height:100%;border-radius:1rem}
 .ped.toca{align-items:center;background:#e0304a;color:#fff;animation:t .35s infinite alternate}
 .ped.toca u{color:#fff}.ped.toca svg{width:5rem;height:5rem;margin:0 .6rem 0 3rem;flex:none}
 @keyframes t{from{transform:rotate(-1.2deg)}to{transform:rotate(1.2deg)}}
+.n4 .ped{width:18.8rem;gap:.6rem}.n4 .pz{width:5.2rem;height:5.2rem;align-self:center}.n4 .ped strong{font-size:1.95rem}.n4 .ings s{width:2.35rem;height:2.09rem}.n4 .ped.toca svg,.n5 .ped.toca svg{width:3.4rem;height:3.4rem;margin:0 .2rem 0 2.6rem}
+.n5 .ped{width:14.9rem;padding-left:1rem}.n5 .pz{display:none}.n5 .ped em{left:-.7rem;top:-.7rem;min-width:2.9rem;height:2.9rem;font-size:1.8rem;line-height:2.5rem;padding:0 .4rem}.n5 .ped strong{font-size:1.75rem;padding-left:2.2rem}.n5 .ped.toca strong{padding:0}.n5 .ings s{width:2.6rem;height:2.3rem}
+#gente{display:flex;flex-wrap:wrap;gap:.7rem;max-width:50rem;margin-top:1.4rem}
+.ros{display:flex;align-items:center;gap:.6rem;padding:.2rem 1.2rem .2rem .3rem;border-radius:1.6rem;background:#eeebfb;font-size:1.3rem;line-height:1.5rem}
+.ros i{display:block;width:5rem;height:5rem;background:url(img/rostos.webp?v=2) 0 0/90rem 5rem}
+.ros b{display:block;font-size:1.6rem;line-height:1.8rem}
+.ros u{text-decoration:none}
 #lado{margin-left:auto;display:flex;gap:.8rem}
 #lado div{height:4.6rem;padding:0 1.5rem;border-radius:1.2rem;background:#fff;font-size:2.3rem;line-height:4.6rem;white-space:nowrap;font-variant-numeric:tabular-nums}
 #lado #tempo.fim{background:#e0304a;color:#fff}
@@ -34,12 +41,12 @@ body{background:#1d1638;color:#231b58;font-family:Outfit,system-ui,sans-serif;ov
 #msg.bom{background:#1b7f4b}#msg.ruim{background:#c92a2a}
 #info{position:absolute;right:1.6rem;bottom:1.2rem;padding:.4rem 1.1rem;border-radius:1.2rem;background:rgba(255,255,255,.85);font-size:1.25rem;font-weight:500}
 #entra{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(29,22,56,.55)}
-#cx{display:flex;gap:4rem;align-items:center;padding:3.4rem 4rem;border-radius:3rem;background:#fff}
+#cx{display:flex;gap:3.4rem;align-items:center;max-width:92rem;padding:2.8rem 3.4rem;border-radius:3rem;background:#fff}
 #qr{width:23rem;height:23rem}#qr svg{display:block;width:100%;height:100%}
 #cx h1{font-size:4rem;line-height:1.1;margin-bottom:1.2rem}
-#cx p{font-size:1.9rem;line-height:1.4;max-width:30rem}
+#cx p{font-size:1.9rem;line-height:1.4;max-width:44rem}
 #est{display:flex;gap:1.4rem;margin:.6rem 0 1.4rem}#est svg{width:8rem;height:8rem}
-#cod{font-size:5.4rem;font-weight:700;letter-spacing:.4rem;color:#4b3fe0;line-height:1.3}
+#cod{font-size:4.6rem;font-weight:700;letter-spacing:.4rem;color:#4b3fe0;line-height:1.3}
 #cx small{font-size:1.5rem;color:#5b5486}
 #menu{position:absolute;right:1.6rem;bottom:1.4rem;padding:.8rem 1.8rem;border:0;border-radius:2rem;background:#fff;color:#231b58;font:700 1.7rem/1.3 Outfit,system-ui,sans-serif;cursor:pointer;outline:0}
 #menu:focus{box-shadow:0 0 0 .5rem #4b3fe0}
@@ -52,17 +59,17 @@ body{background:#1d1638;color:#231b58;font-family:Outfit,system-ui,sans-serif;ov
   <div id="hud" hidden><div id="peds" style="display:flex;gap:.8rem"></div><div id="lado"><div id="tempo"></div><div id="din"></div></div></div>
   <div id="msg" role="status" hidden></div>
   <div id="info" hidden></div>
-  <section id="entra"><div id="cx"><div id="qr"></div><div><h1 id="tit">Pizzaria: fase de teste</h1><div id="est" hidden></div><p id="txt">Abrindo a sala…</p><div id="cod"></div><small id="url"></small></div></div></section>
+  <section id="entra"><div id="cx"><div id="qr"></div><div><h1 id="tit">Pizzaria</h1><div id="est" hidden></div><p id="txt">Abrindo a sala…</p><div id="gente"></div><div id="cod"></div><small id="url"></small></div></div></section>
   <button id="menu" type="button">Voltar ao menu</button>
 </main>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
-<script src="firebase-config.js?v=8"></script>
-<script src="qrcode.js?v=8"></script>
-<script src="elenco.js?v=8"></script>
-<script src="regras.js?v=8"></script>
-<script src="rede.js?v=8"></script>
-<script src="tv.js?v=8"></script>
+<script src="firebase-config.js?v=9"></script>
+<script src="qrcode.js?v=9"></script>
+<script src="elenco.js?v=9"></script>
+<script src="regras.js?v=9"></script>
+<script src="rede.js?v=9"></script>
+<script src="tv.js?v=9"></script>
 </body>
 </html>

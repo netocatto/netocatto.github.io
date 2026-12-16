@@ -19,26 +19,29 @@
   function gelo(pc) { return new Promise(function (ok) { if (pc.iceGatheringState === 'complete') return ok(); var t = setTimeout(ok, 1500); pc.addEventListener('icegatheringstatechange', function () { if (pc.iceGatheringState === 'complete') { clearTimeout(t); ok(); } }); }); }
   function le(s) { try { return JSON.parse(s); } catch (e) { return null; } }
 
-  // ---- TV: f = { sala(cod), entrou(uid), saiu(), estado(obj) }
+  // ---- TV: f = { sala(cod), entra(uid, dados) -> {ok} ou {erro, oc}, saiu(uid), estado(uid, obj) }. Uma ligação por celular.
   function TV(f) {
-    var T = { cod: null, modo: null, db: null }, eu = null, pc = null, dc = null, ultimo = 0, ultView = '', tView = 0, seq = -1, sess = null;
+    var T = { cod: null, db: null }, gente = {};
     function base() { return 'salas/' + T.cod; }
-    function chega(uid, o, por) { if (uid !== eu || !o) return; if (o.ss !== sess) { sess = o.ss; seq = -1; } if (o.q <= seq) return; seq = o.q; ultimo = Date.now(); T.modo = por; f.estado(o); }
-    function fecha() { if (pc) { try { pc.close(); } catch (e) { } } pc = dc = null; }
-    function responde(uid, sdp) {
-      fecha(); if (!G.RTCPeerConnection) return; var c = pc = new RTCPeerConnection(GELO);
-      c.ondatachannel = function (e) { var d = e.channel; d.onopen = function () { if (c === pc) { dc = d; ultView = ''; } }; d.onmessage = function (m) { chega(uid, le(m.data), 'direto'); }; d.onclose = function () { if (dc === d) dc = null; }; };
-      c.setRemoteDescription({ type: 'offer', sdp: sdp }).then(function () { return c.createAnswer(); }).then(function (a) { return c.setLocalDescription(a); }).then(function () { return gelo(c); })
-        .then(function () { if (c === pc) return T.db.update(base() + '/views', objeto(uid + '/r', JSON.stringify({ a: 'sdp', n: Date.now(), sdp: c.localDescription.sdp }))); }).catch(function (e) { console.warn('[direto]', e && e.message); });
-    }
     function objeto(k, v) { var o = {}; o[k] = v; return o; }
-    T.envia = function (v, forca) {
-      if (!eu) return; var s = JSON.stringify(v), agora = Date.now(), direto = dc && dc.readyState === 'open';
-      if (direto) { if (s === ultView && agora - tView < 250 && !forca) return; if (agora - tView < 30 && !forca) return; ultView = s; tView = agora; try { dc.send(s); } catch (e) { } }
-      else { if (s === ultView || agora - tView < 220) return; ultView = s; tView = agora; T.db.update(base() + '/views', objeto(eu + '/s', s)).catch(function () { }); }
+    function aberto(g) { return g.dc && g.dc.readyState === 'open'; }
+    function chega(uid, o, por) { var g = gente[uid]; if (!g || !o) return; if (o.ss !== g.ss) { g.ss = o.ss; g.seq = -1; } if (o.q <= g.seq) return; g.seq = o.q; g.ultimo = Date.now(); g.modo = por; f.estado(uid, o); }
+    function fecha(uid) { var g = gente[uid]; if (!g) return; if (g.pc) { try { g.pc.close(); } catch (e) { } } g.pc = g.dc = null; }
+    function responde(uid, sdp) {
+      var g = gente[uid]; if (!g || !G.RTCPeerConnection) return; fecha(uid); var c = g.pc = new RTCPeerConnection(GELO);
+      c.ondatachannel = function (e) { var d = e.channel; d.onopen = function () { if (c === g.pc) { g.dc = d; g.ult = ''; } }; d.onmessage = function (m) { chega(uid, le(m.data), 'direto'); }; d.onclose = function () { if (g.dc === d) { g.dc = null; } }; };
+      c.setRemoteDescription({ type: 'offer', sdp: sdp }).then(function () { return c.createAnswer(); }).then(function (a) { return c.setLocalDescription(a); }).then(function () { return gelo(c); })
+        .then(function () { if (c === g.pc) return manda(uid, { a: 'sdp', n: Date.now(), sdp: c.localDescription.sdp }); }).catch(function (e) { console.warn('[direto]', e && e.message); });
+    }
+    function manda(uid, o) { return T.db.update(base() + '/views', objeto(uid + '/r', JSON.stringify(o))); }
+    T.envia = function (uid, v, pong) {
+      var g = gente[uid]; if (!g || !v) return; var agora = Date.now(), forca = pong !== g.pong, s = JSON.stringify(v);
+      if (aberto(g)) { if (!forca && (agora - g.tView < 30 || s === g.ult && agora - g.tView < 250)) return; g.ult = s; g.pong = pong; g.tView = agora; v.pg = pong; try { g.dc.send(JSON.stringify(v)); } catch (e) { } }
+      else { if (agora - g.tView < 220 || s === g.ult && !forca) return; g.ult = s; g.pong = pong; g.tView = agora; v.pg = pong; T.db.update(base() + '/views', objeto(uid + '/s', JSON.stringify(v))).catch(function () { }); }
     };
-    T.fecha = function () { try { localStorage.removeItem('pz_sala'); } catch (e) { } if (!T.cod) return Promise.resolve(); eu = null; var r = T.db.remove(base()).catch(function () { }); return Promise.race([r, new Promise(function (ok) { setTimeout(ok, 900); })]).then(fecha); };
-    T.parado = function () { return Date.now() - ultimo > (T.modo === 'direto' ? 700 : 2500); };
+    T.parado = function (uid) { var g = gente[uid]; return !g || Date.now() - g.ultimo > (g.modo === 'direto' ? 700 : 2500); };
+    T.diretos = function (l) { return l.filter(function (u) { return gente[u] && gente[u].modo === 'direto'; }).length; };
+    T.fecha = function () { try { localStorage.removeItem('pz_sala'); } catch (e) { } if (!T.cod) return Promise.resolve(); var us = Object.keys(gente); var r = T.db.remove(base()).catch(function () { }); return Promise.race([r, new Promise(function (ok) { setTimeout(ok, 900); })]).then(function () { us.forEach(fecha); }); };
     T.abre = function () {
       return banco().then(function (db) {
         T.db = db; var v = null; try { v = le(localStorage.getItem('pz_sala')); } catch (e) { }
@@ -51,10 +54,12 @@
           try { localStorage.setItem('pz_sala', JSON.stringify({ cod: T.cod, uid: db.uid, em: Date.now() })); } catch (e) { }
           db.onChildAdded(base() + '/inbox', function (k, m) {
             db.remove(base() + '/inbox/' + k); var b = m && m.uid && le(m.corpo); if (!b || b.jogo !== 'pizza') return;
-            if (b.a === 'entra') { if (eu && eu !== m.uid) db.update(base() + '/views', objeto(eu + '/r', JSON.stringify({ a: 'fora', n: Date.now() }))); eu = m.uid; ultView = ''; seq = -1; sess = b.ss; T.modo = 'internet'; ultimo = Date.now(); db.update(base() + '/views', objeto(eu + '/r', JSON.stringify({ a: 'ok', req: m.req, n: Date.now() }))); f.entrou(eu, b); }
-            else if (b.a === 'sdp' && m.uid === eu) responde(m.uid, b.sdp); else if (b.a === 'st') chega(m.uid, b.st, 'internet');
+            if (b.a === 'entra') { var r = f.entra(m.uid, b) || {}; if (!r.ok) return manda(m.uid, { a: 'nao', req: m.req, m: r.erro, oc: r.oc, n: Date.now() }); var g = gente[m.uid] = gente[m.uid] || { pc: null, dc: null }; g.some = false; g.ss = b.ss; g.seq = -1; g.modo = 'internet'; g.ultimo = Date.now(); g.ult = ''; g.tView = 0; g.pong = 0; manda(m.uid, { a: 'ok', req: m.req, n: Date.now() }); }
+            else if (b.a === 'sdp') responde(m.uid, b.sdp); else if (b.a === 'st') chega(m.uid, b.st, 'internet');
           });
-          db.onChildRemoved(base() + '/presenca', function (u) { if (u === eu && !(dc && dc.readyState === 'open')) { eu = null; fecha(); f.saiu(); } });
+          // quem perde a presença e também para de mandar sinal saiu de verdade (bateria, tela bloqueada, página fechada)
+          db.onChildRemoved(base() + '/presenca', function (u) { if (gente[u]) gente[u].some = true; }); db.onChildAdded(base() + '/presenca', function (u) { if (gente[u]) gente[u].some = false; });
+          setInterval(function () { Object.keys(gente).forEach(function (u) { if (gente[u].some && Date.now() - gente[u].ultimo > 3500) { fecha(u); delete gente[u]; f.saiu(u); } }); }, 800);
           db.onConnected(function (on) { if (on) { db.onDisconnectUpdate(base() + '/host', { online: false }); db.update(base() + '/host', { online: true }); } });
           f.sala(T.cod);
         });
@@ -65,15 +70,16 @@
 
   // ---- celular: f = { view(obj), rede(texto, modo), fora(msg) }
   function Celular(f) {
-    var C = { modo: 'internet', ms: 0 }, db, cod, pc = null, dc = null, unsub = [], q = 0, ss = Math.random().toString(36).slice(2, 8), st = {}, ult = '', tEnv = 0, ping = 0, tPing = {}, criado = null, req = null, dentro = false, agenda = null, tent = 0;
+    var C = { modo: 'internet', ms: 0 }, db, cod, pc = null, dc = null, unsub = [], q = 0, ss = Math.random().toString(36).slice(2, 8), st = {}, ult = '', tEnv = 0, ping = 0, tPing = {}, criado = null, req = null, dentro = false, agenda = null, tent = 0, tRec = 0;
     function pede(tipo, b) { b.jogo = 'pizza'; var m = { uid: db.uid, tipo: tipo, corpo: JSON.stringify(b) }; if (tipo === 'join') m.req = req; return db.push('salas/' + cod + '/inbox', m).catch(function () { f.rede('Sem internet'); }); }
+    function chama() { req = Math.random().toString(36).slice(2, 10); tRec = performance.now(); return pede('join', { a: 'entra', b: st.b, ss: ss, c: [st.a || 0, st.cm ? st.cm[0] : 0, st.d ? st.d[0] : 0] }); }
     function liga() {
       if (!G.RTCPeerConnection) return; if (pc) { try { pc.close(); } catch (e) { } } var c = pc = new RTCPeerConnection(GELO), d = c.createDataChannel('c', { ordered: false, maxRetransmits: 0 });
       d.onopen = function () { if (c !== pc) return; dc = d; C.modo = 'direto'; tent = 0; ult = ''; manda(true); }; d.onmessage = function (m) { recebe(le(m.data)); };
       d.onclose = function () { if (dc === d) { dc = null; C.modo = 'internet'; if (dentro && tent++ < 4) setTimeout(liga, 800 * tent); } };
       c.createOffer().then(function (o) { return c.setLocalDescription(o); }).then(function () { return gelo(c); }).then(function () { if (c === pc) pede('action', { a: 'sdp', sdp: c.localDescription.sdp }); }).catch(function (e) { console.warn('[direto]', e && e.message); });
     }
-    function recebe(v) { if (!v) return; if (v.pg && tPing[v.pg]) { var m = performance.now() - tPing[v.pg]; C.ms = C.ms ? C.ms * .6 + m * .4 : m; delete tPing[v.pg]; } f.view(v); }
+    function recebe(v) { if (!v) return; tRec = performance.now(); if (v.pg && tPing[v.pg]) { var m = performance.now() - tPing[v.pg]; C.ms = C.ms ? C.ms * .6 + m * .4 : m; delete tPing[v.pg]; } f.view(v); }
     function manda(forca) {
       if (!dentro) return; var s = JSON.stringify(st), n = performance.now(), direto = dc && dc.readyState === 'open', min = direto ? 14 : 90, bate = direto ? 90 : 1000;
       if (!forca && s === ult && n - tEnv < bate) return;
@@ -86,11 +92,10 @@
       return (db ? Promise.resolve(db) : banco()).then(function (x) { db = x; return db.get('salas/' + c + '/host').catch(function () { return null; }); }).then(function (h) {
         if (!h || h.online === false) throw new Error('Sala ' + c + ' não encontrada. Confira o código na TV.');
         cod = c; unsub.forEach(function (u) { u(); }); unsub = []; st.b = b; criado = h.criado; var primeiro = true;
-        function chama() { req = Math.random().toString(36).slice(2, 10); return pede('join', { a: 'entra', b: st.b, ss: ss }); }
         return new Promise(function (ok, nao) {
           var t = setTimeout(function () { nao(new Error('A TV não respondeu. A página está aberta nela?')); }, 12000);
           unsub.push(db.onValue('salas/' + cod + '/views/' + db.uid + '/r', function (s) {
-            var r = le(s); if (!r) return; if (r.a === 'ok' && r.req === req) { clearTimeout(t); dentro = true; liga(); ok(); } else if (r.a === 'sdp' && pc && pc.signalingState === 'have-local-offer') pc.setRemoteDescription({ type: 'answer', sdp: r.sdp }).catch(function (e) { console.warn('[direto]', e && e.message); }); else if (r.a === 'fora' && dentro) { dentro = false; if (pc) pc.close(); f.fora('Outro celular assumiu o controle.'); }
+            var r = le(s); if (!r) return; if (r.a === 'ok' && r.req === req) { clearTimeout(t); dentro = true; liga(); ok(); } else if (r.a === 'nao' && r.req === req) { clearTimeout(t); var er = new Error(r.m || 'Não deu para entrar.'); er.oc = r.oc; if (dentro) { dentro = false; f.fora(er.message); } else nao(er); } else if (r.a === 'sdp' && pc && pc.signalingState === 'have-local-offer') pc.setRemoteDescription({ type: 'answer', sdp: r.sdp }).catch(function (e) { console.warn('[direto]', e && e.message); });
           }));
           unsub.push(db.onValue('salas/' + cod + '/views/' + db.uid + '/s', function (s) { if (!(dc && dc.readyState === 'open')) recebe(le(s)); }));
           unsub.push(db.onValue('salas/' + cod + '/host', function (h2) { if (!h2) return dentro && f.fora('A sala foi fechada na TV.'); f.rede(h2.online === false ? 'A TV está desconectada' : ''); if (h2.criado && h2.criado !== criado && h2.online !== false) { criado = h2.criado; if (!primeiro) chama(); } primeiro = false; }));
@@ -100,8 +105,8 @@
       });
     };
     setInterval(function () { manda(); }, 45);
-    setInterval(function () { if (!dentro) return; ping++; tPing[ping] = performance.now(); delete tPing[ping - 8]; manda(true); }, 1500);
-    document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible' && dentro) { if (!dc || dc.readyState !== 'open') { tent = 0; pede('join', { a: 'entra', b: st.b, ss: ss }); liga(); } } else C.poe({ x: 0, y: 0, u: 0 }); });
+    setInterval(function () { if (!dentro) return; ping++; tPing[ping] = performance.now(); delete tPing[ping - 8]; manda(true); if (document.visibilityState === 'visible' && performance.now() - tRec > 5000) { tent = 0; chama(); } }, 1500);
+    document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible' && dentro) { if (!dc || dc.readyState !== 'open') { tent = 0; chama(); } } else C.poe({ x: 0, y: 0, u: 0 }); });
     return C;
   }
   G.Rede = { TV: TV, Celular: Celular };
