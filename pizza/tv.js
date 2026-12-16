@@ -12,6 +12,28 @@
   var SONS = { pega: function () { nota(420, 0, .1, .16, 'triangle', 720); }, poe: function () { nota(300, 0, .11, .18, 'triangle', 190); }, lixo: function () { nota(180, 0, .2, .2, 'triangle', 70); }, forno: function () { nota(120, 0, .35, .2, 'sawtooth', 60); }, pronto: function () { nota(523, 0, .12, .16, 'triangle'); nota(784, .09, .16, .16, 'triangle'); }, forno_ok: function () { [0, .16, .32].forEach(function (t) { nota(1568, t, .22, .14); }); }, erro: function () { nota(220, 0, .16, .16, 'square', 180); nota(165, .16, .26, .16, 'square', 120); }, dinheiro: function () { [784, 988, 1319, 1568].forEach(function (f, i) { nota(f, i * .07, .2, .14, 'triangle'); }); }, tique: function () { nota(880, 0, .07, .12, 'square'); }, gota: function () { nota(900, 0, .07, .16, 'sine', 420); nota(1100, .12, .07, .14, 'sine', 500); }, agua: function () { nota(300, 0, .3, .14, 'sine', 900); nota(500, .12, .25, .1, 'sine', 1200); }, tombo: function () { nota(700, 0, .35, .18, 'sawtooth', 90); nota(90, .33, .16, .3, 'sine', 50); }, apaga: function () { nota(400, 0, .8, .2, 'sawtooth', 40); }, luz: function () { [392, 523, 659, 784].forEach(function (f, i) { nota(f, i * .06, .25, .14, 'triangle'); }); }, gato: function () { nota(620, 0, .18, .13, 'sawtooth', 900); nota(900, .17, .3, .13, 'sawtooth', 480); }, toca: function () { for (var i = 0; i < 12; i++) nota(i % 2 ? 1320 : 1050, i * .05, .06, .08, 'square'); } };
   var f = new window.Fase(function (n) { if (ac && ac.state === 'running' && SONS[n]) SONS[n](); }); window.__fase = f;
 
+  // ---- música da cantina: um trecho de 60 s que repete e, no minuto final, outro de 60 s que vai acelerando e termina junto com o relógio.
+  // Como a rodada tem 4 minutos, a virada cai sempre no fim de uma frase. A velocidade é corrigida de leve para não perder o relógio.
+  var MUS = { vol: .34, on: true, b: {}, tipo: '', src: null, g: null, t: 0, p: 0, v: 1 }; try { MUS.on = localStorage.getItem('pz_musica') !== '0'; } catch (e) { }
+  function carrega() { if (!ac || MUS.ped) return; MUS.ped = true; ['cantina', 'cantina_final'].forEach(function (n) { var x = new XMLHttpRequest(); x.open('GET', 'som/' + n + '.mp3?v=1'); x.responseType = 'arraybuffer'; x.onload = function () { if (x.status === 200) ac.decodeAudioData(x.response, function (b) { MUS.b[n] = b; }, function () { }); }; x.send(); }); }
+  function calaMusica(s) { if (!MUS.src) return; var a = ac.currentTime, g = MUS.g.gain; g.cancelScheduledValues(a); g.setValueAtTime(g.value, a); g.linearRampToValueAtTime(0, a + s); try { MUS.src.stop(a + s + .05); } catch (e) { } MUS.src = null; MUS.tipo = ''; }
+  function tocaMusica(tipo, pos, quando, sobe) {
+    var b = ac.createBufferSource(), g = ac.createGain(), a = Math.max(ac.currentTime + .02, quando || 0); b.buffer = MUS.b[tipo]; if (tipo === 'cantina') { b.loop = true; b.loopStart = .5; b.loopEnd = 60.5; pos += .5; }
+    g.gain.setValueAtTime(sobe ? 0 : MUS.vol, a); if (sobe) g.gain.linearRampToValueAtTime(MUS.vol, a + sobe); b.connect(g); g.connect(ac.destination); b.start(a, pos); MUS.src = b; MUS.g = g; MUS.tipo = tipo; MUS.t = a; MUS.p = pos; MUS.v = 1;
+  }
+  function musica() {
+    carrega(); if (!ac || ac.state !== 'running' || !MUS.b.cantina || !MUS.b.cantina_final) return; var a = ac.currentTime, r = f.times ? f.times[0].resta : f.resta;
+    if (f.etapa !== 'jogo' || !MUS.on || !f.ativos().length) { if (f.etapa === 'fim' && MUS.tipo === 'cantina_final' && MUS.on) { MUS.src = null; MUS.tipo = ''; } else calaMusica(.4); return; }   // no fim da rodada, deixa o último acorde soar
+    if (!MUS.src) return r > 60.2 ? tocaMusica('cantina', (60 - r % 60) % 60, 0, .5) : r > 1 ? tocaMusica('cantina_final', 60 - r, 0, .3) : null;
+    if (a < MUS.t) return; var agora = MUS.p + (a - MUS.t) * MUS.v;
+    if (MUS.tipo === 'cantina') {
+      if (r > 60.4) return; var k = 60 / 64, falta = (k - (agora - .5) % k) % k; if (r > 60 && falta > r - 60 + .1) falta = r - 60;                     // espera a virada do compasso
+      var q = a + falta, velho = MUS.src, vg = MUS.g.gain; tocaMusica('cantina_final', Math.max(0, 60 - (r - falta) - .5) > 0 ? 60 - (r - falta) : 0, q, 0); vg.setValueAtTime(MUS.vol, q); vg.linearRampToValueAtTime(0, q + .07); try { velho.stop(q + .12); } catch (e) { } return;
+    }
+    if (a - MUS.t < 1.5 || r < .6) return; var d = 60 - r - agora; MUS.p = agora; MUS.t = a; if (Math.abs(d) > 1.5) { calaMusica(.15); return; } MUS.v = Math.abs(d) < .05 ? 1 : Math.max(.98, Math.min(1.02, 1 + d / 12)); MUS.src.playbackRate.value = MUS.v;
+  }
+  window.__mus = MUS;
+
   // ---- recordes desta TV: { fase: [estrelas, dinheiro] }
   var rec = {}; try { rec = JSON.parse(localStorage.getItem('pz_rec')) || {}; } catch (e) { }
   function cenario() {                                     // fundo parado; com duas equipes, a mesma cozinha aparece nos dois lados
@@ -45,7 +67,7 @@
     if (o.d && o.d[0] !== q.dn) { q.dn = o.d[0]; if (f.modo === 'facil' && k0) k0.vai(uid, o.d[1]); }
     if (o.cm && o.cm[0] !== q.cm) {
       q.cm = o.cm[0]; var k = o.cm[1], x = o.cm[2]; if (k === 'eq') { f.troca(uid); return sala(); } if (f.ativos()[0] !== dono) return; if (k === 'sai') return sai(); var par = f.etapa !== 'jogo';
-      if (par && k === 'modo' && MODOS[x]) f.modo = x; if (par && k === 'fase') { f.etapa = 'sala'; f.fase(+x); cenario(); } if (par && k === 'comeca') return comeca(); if (!par && k === 'para') { f.etapa = 'sala'; f.times = null; f.reinicia(); } sala();
+      if (par && k === 'musica') { MUS.on = x === '1'; try { localStorage.setItem('pz_musica', x); } catch (e) { } } if (par && k === 'modo' && MODOS[x]) f.modo = x; if (par && k === 'fase') { f.etapa = 'sala'; f.fase(+x); cenario(); } if (par && k === 'comeca') return comeca(); if (!par && k === 'para') { f.etapa = 'sala'; f.times = null; f.reinicia(); } sala();
     }
   }
   // se a TV recarregar, os celulares voltam em qualquer ordem: a lista guardada devolve o administrador de antes
@@ -169,9 +191,9 @@
     requestAnimationFrame(quadro); var dt = Math.min(.05, (t - a0) / 1000 || .016); if (a0) { soma += t - a0; qd++; } a0 = t;
     if (qd === 90) { if (soma / qd > 24 && Q > .5 && document.visibilityState === 'visible' && ++lentos > 1) { tam(Q > .7 ? .667 : .5); lentos = 0; } window.__fps = Math.round(1000 * qd / soma); soma = qd = 0; }   // TV lenta: desenha com menos pontos
     f.ativos().forEach(function (p) { var k = f.casa(p.uid); p = k && k.j(p.uid) || p; if (p.uid === 'teclado') p.c = { x: (tec.ArrowRight ? 1 : 0) - (tec.ArrowLeft ? 1 : 0), y: (tec.ArrowDown ? 1 : 0) - (tec.ArrowUp ? 1 : 0), u: tec.x ? 1 : 0 }; else if (rede && rede.parado(p.uid)) p.c = null; });
-    var antes = f.etapa; f.anda(dt); if (antes === 'jogo' && f.etapa === 'fim' && f.L.duelo) sala(); else if (antes === 'jogo' && f.etapa === 'fim') { var v = rec[f.L.id] || [0, 0]; rec[f.L.id] = [Math.max(v[0], f.estrelas()), Math.max(v[1], f.din)]; try { localStorage.setItem('pz_rec', JSON.stringify(rec)); } catch (e) { } sala(); }
+    var antes = f.etapa; f.anda(dt); musica(); if (antes === 'jogo' && f.etapa === 'fim' && f.L.duelo) sala(); else if (antes === 'jogo' && f.etapa === 'fim') { var v = rec[f.L.id] || [0, 0]; rec[f.L.id] = [Math.max(v[0], f.estrelas()), Math.max(v[1], f.din)]; try { localStorage.setItem('pz_rec', JSON.stringify(rec)); } catch (e) { } sala(); }
     desenha(t); if (++n % 4 === 0) textos();
-    if (rede) f.ativos().forEach(function (p) { var v = f.ve(p.uid); if (f.etapa !== 'jogo') v.rec = rec; rede.envia(p.uid, v, quem[p.uid] ? quem[p.uid].pg : 0); });
+    if (rede) f.ativos().forEach(function (p) { var v = f.ve(p.uid); if (f.etapa !== 'jogo') { v.rec = rec; v.mu = MUS.on ? 1 : 0; } rede.envia(p.uid, v, quem[p.uid] ? quem[p.uid].pg : 0); });
   }
   requestAnimationFrame(quadro);
 })();
