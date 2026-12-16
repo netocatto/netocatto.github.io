@@ -37,6 +37,7 @@
       if (direto) { if (s === ultView && agora - tView < 250 && !forca) return; if (agora - tView < 30 && !forca) return; ultView = s; tView = agora; try { dc.send(s); } catch (e) { } }
       else { if (s === ultView || agora - tView < 220) return; ultView = s; tView = agora; T.db.update(base() + '/views', objeto(eu + '/s', s)).catch(function () { }); }
     };
+    T.fecha = function () { try { localStorage.removeItem('pz_sala'); } catch (e) { } if (!T.cod) return Promise.resolve(); eu = null; var r = T.db.remove(base()).catch(function () { }); return Promise.race([r, new Promise(function (ok) { setTimeout(ok, 900); })]).then(fecha); };
     T.parado = function () { return Date.now() - ultimo > (T.modo === 'direto' ? 700 : 2500); };
     T.abre = function () {
       return banco().then(function (db) {
@@ -92,7 +93,7 @@
             var r = le(s); if (!r) return; if (r.a === 'ok' && r.req === req) { clearTimeout(t); dentro = true; liga(); ok(); } else if (r.a === 'sdp' && pc && pc.signalingState === 'have-local-offer') pc.setRemoteDescription({ type: 'answer', sdp: r.sdp }).catch(function (e) { console.warn('[direto]', e && e.message); }); else if (r.a === 'fora' && dentro) { dentro = false; if (pc) pc.close(); f.fora('Outro celular assumiu o controle.'); }
           }));
           unsub.push(db.onValue('salas/' + cod + '/views/' + db.uid + '/s', function (s) { if (!(dc && dc.readyState === 'open')) recebe(le(s)); }));
-          unsub.push(db.onValue('salas/' + cod + '/host', function (h2) { if (!h2) return dentro && f.fora('A sala foi fechada na TV.'); f.rede(h2.online === false ? 'A TV está desconectada' : ''); if (h2.criado !== criado && h2.online !== false) { criado = h2.criado; if (!primeiro) chama(); } primeiro = false; }));
+          unsub.push(db.onValue('salas/' + cod + '/host', function (h2) { if (!h2) return dentro && f.fora('A sala foi fechada na TV.'); f.rede(h2.online === false ? 'A TV está desconectada' : ''); if (h2.criado && h2.criado !== criado && h2.online !== false) { criado = h2.criado; if (!primeiro) chama(); } primeiro = false; }));
           unsub.push(db.onConnected(function (on) { if (on) { var p = 'salas/' + cod + '/presenca/' + db.uid; db.onDisconnectRemove(p); db.set(p, true); if (dentro) chama(); } else if (!dc) f.rede('Sem internet. Tentando voltar…'); }));
           chama();
         });

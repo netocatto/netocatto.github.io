@@ -25,7 +25,7 @@ body{background:#1d1638;color:#231b58;font-family:Outfit,system-ui,sans-serif;ov
 #placar div{width:10.4rem;height:4.4rem;padding:.55rem .9rem;border-radius:1.1rem;background:rgba(255,255,255,.72);font-size:1.25rem;line-height:1.65rem;white-space:nowrap}
 #placar div.on{background:#fff;box-shadow:0 0 0 .3rem #4b3fe0}
 #placar span{display:block;font-weight:500;font-size:1.2rem}
-#msg{position:absolute;left:50%;bottom:2.2rem;transform:translateX(-50%);padding:.9rem 2rem;border-radius:2rem;background:#231b58;color:#fff;font-size:2rem;font-weight:700;white-space:nowrap}
+#msg{position:absolute;left:50%;bottom:4rem;transform:translateX(-50%);padding:.9rem 2rem;border-radius:2rem;background:#231b58;color:#fff;font-size:2rem;font-weight:700;white-space:nowrap}
 #msg.bom{background:#1b7f4b}#msg.ruim{background:#c92a2a}
 #info{position:absolute;right:1.6rem;bottom:1.2rem;padding:.4rem 1.1rem;border-radius:1.2rem;background:rgba(255,255,255,.85);font-size:1.25rem;font-weight:500}
 #crono{position:absolute;left:50%;top:7rem;transform:translateX(-50%);padding:.4rem 2rem;border-radius:2rem;background:#ffc93d;font-size:3rem;font-weight:700;font-variant-numeric:tabular-nums}
@@ -36,6 +36,8 @@ body{background:#1d1638;color:#231b58;font-family:Outfit,system-ui,sans-serif;ov
 #cx p{font-size:1.9rem;line-height:1.4;max-width:30rem}
 #cod{font-size:5.4rem;font-weight:700;letter-spacing:.4rem;color:#4b3fe0;line-height:1.3}
 #cx small{font-size:1.5rem;color:#5b5486}
+#menu{position:absolute;right:1.6rem;bottom:1.4rem;padding:.8rem 1.8rem;border:0;border-radius:2rem;background:#fff;color:#231b58;font:700 1.7rem/1.3 Outfit,system-ui,sans-serif;cursor:pointer;outline:0}
+#menu:focus{box-shadow:0 0 0 .5rem #4b3fe0}
 </style>
 </head>
 <body>
@@ -47,15 +49,16 @@ body{background:#1d1638;color:#231b58;font-family:Outfit,system-ui,sans-serif;ov
   <div id="msg" role="status" hidden></div>
   <div id="info" hidden></div>
   <section id="entra"><div id="cx"><div id="qr"></div><div><h1>Cozinha de teste</h1><p id="txt">Abrindo a sala…</p><div id="cod"></div><small id="url"></small></div></div></section>
+  <button id="menu" type="button">Voltar ao menu</button>
 </main>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
-<script src="firebase-config.js?v=1"></script>
-<script src="qrcode.js?v=1"></script>
-<script src="elenco.js?v=1"></script>
-<script src="regras.js?v=1"></script>
-<script src="rede.js?v=1"></script>
-<script src="tv.js?v=1"></script>
+<script src="firebase-config.js?v=2"></script>
+<script src="qrcode.js?v=2"></script>
+<script src="elenco.js?v=2"></script>
+<script src="regras.js?v=2"></script>
+<script src="rede.js?v=2"></script>
+<script src="tv.js?v=2"></script>
 </body>
 </html>

@@ -3,7 +3,7 @@
   var $ = function (i) { return document.getElementById(i); }, app = $('app'), par = new URLSearchParams(location.search), EL = window.ELENCO;
   var mem = function (k, v) { try { if (v === undefined) return localStorage.getItem('pz_' + k); localStorage.setItem('pz_' + k, v); } catch (e) { } return null; };
   var vibra = function (p) { try { if (navigator.vibrate) navigator.vibrate(p); } catch (e) { } }, esc = function (s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
-  var boneco = mem('boneco') || 'bigode', ctl = +mem('ctl') || 1, cod = (par.get('sala') || '').toUpperCase(), st = { a: 0, v: 0, dn: 0 }, v = {}, msgN = 0, tmsg = 0, dentro = false, solta = null;
+  var boneco = mem('boneco') || 'bigode', ctl = +mem('ctl') || 1, cod = (par.get('sala') || '').toUpperCase(), st = { a: 0, v: 0, s: 0, dn: 0 }, v = {}, msgN = 0, tmsg = 0, dentro = false, solta = null;
   if (!EL.some(function (e) { return e[0] === boneco; })) boneco = 'bigode';
   var C = window.Rede.Celular({ view: function (x) { v = x; mostra(); }, rede: function (t) { aviso(t, 'ruim', !t); }, fora: function (m) { dentro = false; escolha(m); } });
   window.__cel = C;
@@ -15,7 +15,7 @@
     $('f').onsubmit = function (e) {
       e.preventDefault(); cod = $('cod').value.toUpperCase().replace(/[^A-Z0-9]/g, ''); if (cod.length !== 4) { $('er').textContent = 'Digite o código de 4 letras que aparece na TV.'; return; }
       var b = app.querySelector('.vai'); b.disabled = true; b.textContent = 'Entrando…'; $('er').textContent = ''; trava();
-      C.entra(cod, boneco).then(function () { dentro = true; try { history.replaceState(null, '', '?sala=' + cod + (par.has('aba') ? '&aba=1' : '')); } catch (x) { } C.poe({ a: 0, v: 0, d: [0, ''], x: 0, y: 0, u: 0, c: ctl }); st = { a: 0, v: 0, dn: 0 }; controle(); }, function (x) { escolha(x.message); });
+      C.entra(cod, boneco).then(function () { dentro = true; try { history.replaceState(null, '', '?sala=' + cod + (par.has('aba') ? '&aba=1' : '')); } catch (x) { } C.poe({ a: 0, v: 0, s: 0, d: [0, ''], x: 0, y: 0, u: 0, c: ctl }); st = { a: 0, v: 0, s: 0, dn: 0 }; controle(); }, function (x) { escolha(x.message); });
     };
   }
   function trava() { try { if (navigator.wakeLock) navigator.wakeLock.request('screen').catch(function () { }); } catch (e) { } }
@@ -25,9 +25,10 @@
   document.addEventListener('touchmove', function (e) { if (dentro) e.preventDefault(); }, { passive: false });
 
   function controle() {
-    app.innerHTML = '<div class="jogo"><div class="abas" role="group" aria-label="Tipo de controle">' + ['Direcional', 'Deslizar', 'Toque'].map(function (n, i) { return '<button data-c="' + (i + 1) + '">' + (i + 1) + '. ' + n + '</button>'; }).join('') + '</div><div class="linha"><div id="peds"></div><button id="prova"></button></div><div id="av" role="status"></div><div id="area"></div></div>';
+    app.innerHTML = '<div class="jogo"><div class="abas" role="group" aria-label="Tipo de controle">' + ['Direcional', 'Deslizar', 'Toque'].map(function (n, i) { return '<button data-c="' + (i + 1) + '">' + (i + 1) + '. ' + n + '</button>'; }).join('') + '</div><div class="linha"><div id="peds"></div><button id="prova"></button><button id="sair">Menu</button></div><div id="av" role="status"></div><div id="area"></div></div>';
     app.querySelector('.abas').onclick = function (e) { var b = e.target.closest('[data-c]'); if (b) { ctl = +b.dataset.c; mem('ctl', ctl); C.poe({ c: ctl, x: 0, y: 0, u: 0 }); monta(); } };
-    $('prova').onclick = function () { C.poe({ v: ++st.v }); vibra(15); }; monta();
+    $('prova').onclick = function () { C.poe({ v: ++st.v }); vibra(15); };
+    var ts = null; $('sair').onclick = function () { var b = this; if (ts) { clearTimeout(ts); ts = null; C.poe({ s: ++st.s }); b.textContent = 'Saindo…'; return; } b.innerHTML = 'Sair<br>mesmo?'; ts = setTimeout(function () { ts = null; b.textContent = 'Menu'; }, 2500); }; monta();
   }
   function pega() { C.poe({ a: ++st.a }); vibra(18); }
   function usa(on) { if (!!st.u === on) return; st.u = on; C.poe({ u: on ? 1 : 0 }); if (on) vibra(12); }

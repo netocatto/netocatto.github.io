@@ -29,6 +29,7 @@ button:focus-visible,input:focus-visible{outline:4px solid #4b3fe0;outline-offse
 #peds b{display:block;font-size:16px;line-height:19px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #peds .toca{background:#e0304a;color:#fff}
 #peds p{align-self:center;font-size:15px;padding-left:4px}
+#sair{flex:none;padding:0 12px;border-radius:14px;background:rgba(255,255,255,.7);font-size:14px;line-height:17px;font-weight:700}
 #prova{flex:none;padding:0 13px;border-radius:14px;background:#ffc93d;font-size:14px;line-height:17px;font-weight:700}
 #av{height:24px;text-align:center;font-weight:600;font-size:16px;line-height:24px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #av.ruim{color:#b3132c}#av.bom{color:#14663a}

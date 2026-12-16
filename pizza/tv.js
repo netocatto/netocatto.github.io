@@ -13,25 +13,33 @@
 
   // ---- controle
   var boneco = 'bigode', ctl = { x: 0, y: 0, u: 0 }, jogando = false, ms = null, ant = null, tec = {}, rede;
-  function comeca() { jogando = true; $('entra').hidden = true; $('hud').hidden = $('info').hidden = false; }
+  function sai() { if (rede) rede.fecha().then(function () { location.href = '../'; }); else location.href = '../'; }
+  $('menu').onclick = sai; var tMenu = null; function mostraMenu() { $('menu').hidden = false; $('menu').focus(); clearTimeout(tMenu); if (jogando && $('entra').hidden) tMenu = setTimeout(function () { $('menu').hidden = true; $('menu').blur(); }, 6000); }
+  function comeca() { jogando = true; $('menu').hidden = true; $('entra').hidden = true; $('hud').hidden = $('info').hidden = false; }
   function estado(o) {                                     // contadores (a, d, v) avisam cada toque, mesmo que um pacote se perca
-    if (!ant || ant.ss !== o.ss) ant = { ss: o.ss, a: o.a || 0, v: o.v || 0, dn: o.d ? o.d[0] : 0 };
+    if (!ant || ant.ss !== o.ss) ant = { ss: o.ss, a: o.a || 0, v: o.v || 0, s: o.s || 0, dn: o.d ? o.d[0] : 0 };
     if (o.b && o.b !== boneco) { boneco = o.b; foto('b_' + boneco); } f.ctl = o.c || 1; ctl = { x: o.x || 0, y: o.y || 0, u: o.u || 0 }; ms = o.r || null; pingar = o.pg;
     for (var n = Math.min(3, (o.a || 0) - ant.a); n > 0; n--) f.aperta(); ant.a = o.a || 0;
     if (o.d && o.d[0] !== ant.dn) { ant.dn = o.d[0]; f.vai(o.d[1]); }
+    if ((o.s || 0) !== ant.s) return sai();
     if ((o.v || 0) !== ant.v) { ant.v = o.v || 0; f.comecaProva(); }
   }
   var pingar = 0, pongou = 0;
   if (window.Rede) {
     rede = window.Rede.TV({
       sala: function (cod) { var u = new URL('celular.html', location.href); u.search = '?sala=' + cod; var q = window.qrcode(0, 'M'); q.addData(u.href); q.make(); $('qr').innerHTML = q.createSvgTag({ cellSize: 4, margin: 0, scalable: true }); $('txt').textContent = 'Aponte a câmera do celular para o código ao lado.'; $('cod').textContent = cod; $('url').textContent = 'Ou abra ' + u.href.replace(/^https?:\/\//, '').split('?')[0]; },
-      entrou: function (uid, b) { ant = null; if (b.b) { boneco = b.b; foto('b_' + boneco); } comeca(); }, saiu: function () { ctl = { x: 0, y: 0, u: 0 }; $('entra').hidden = false; $('txt').textContent = 'O celular saiu. Aponte a câmera para voltar ao jogo.'; }, estado: estado
+      entrou: function (uid, b) { ant = null; if (b.b) { boneco = b.b; foto('b_' + boneco); } comeca(); }, saiu: function () { $('menu').hidden = false; ctl = { x: 0, y: 0, u: 0 }; $('entra').hidden = false; $('txt').textContent = 'O celular saiu. Aponte a câmera para voltar ao jogo.'; }, estado: estado
     });
     rede.abre().catch(function (e) { $('txt').textContent = e.message || 'Não consegui abrir a sala.'; });
   }
-  // teclado ou controle remoto: setas andam, OK/Espaço pega, X usa, M faz a prova
+  // controle remoto: qualquer seta mostra o botão do menu. Teclado sem celular: espaço começa, setas andam, espaço pega, X usa, M faz a prova
   var SETA = { ArrowLeft: 1, ArrowRight: 1, ArrowUp: 1, ArrowDown: 1 };
-  addEventListener('keydown', function (e) { liga(); if (SETA[e.key]) { tec[e.key] = 1; if (!jogando) comeca(); e.preventDefault(); } else if (e.repeat) return; else if (e.key === 'Enter' || e.key === ' ') { f.aperta(); e.preventDefault(); } else if (e.key === 'x') tec.x = 1; else if (e.key === 'm') f.comecaProva(); });
+  addEventListener('keydown', function (e) {
+    liga(); var lob = !$('entra').hidden, cel = rede && rede.modo;
+    if (lob && e.key === ' ') { comeca(); return e.preventDefault(); }            // barra de espaço no computador: joga sem celular
+    if (e.key === 'Escape' || e.key === 'Backspace' || (SETA[e.key] && (lob || cel))) { mostraMenu(); return e.preventDefault(); }
+    if (document.activeElement === $('menu') && !$('menu').hidden) return;
+    if (SETA[e.key]) { tec[e.key] = 1; e.preventDefault(); } else if (e.repeat) return; else if (e.key === 'Enter' || e.key === ' ') { f.aperta(); e.preventDefault(); } else if (e.key === 'x') tec.x = 1; else if (e.key === 'm') f.comecaProva(); });
   addEventListener('keyup', function (e) { delete tec[e.key]; }); addEventListener('pointerdown', liga);
 
   // ---- desenho
@@ -75,7 +83,7 @@
     poe('din', 'R$ ' + f.din); poe('placar', [1, 2, 3].map(function (c) { return '<div class="' + (f.ctl === c ? 'on' : '') + '">' + c + '. ' + NOMES[c] + '<span>' + seg(f.recorde[c]) + ' · ' + (f.feitas[c] || 0) + (f.feitas[c] === 1 ? ' pizza' : ' pizzas') + '</span></div>'; }).join(''));
     $('msg').hidden = !f.msg; if (f.msg) { $('msg').className = f.msg.k; poe('msg', f.msg.k === 'pedido' && !f.prova ? 'Pedido anotado! Veja no celular' : f.msg.t); }
     $('crono').hidden = !f.prova; if (f.prova) poe('crono', f.prova.t.toFixed(1).replace('.', ',') + ' s');
-    poe('info', (rede && rede.modo ? (rede.modo === 'direto' ? 'Ligação direta' : 'Pela internet') + (ms ? ' · atraso ' + ms + ' ms' : '') : 'Teclado') + (ac && ac.state !== 'running' ? ' · aperte OK na TV para ligar o som' : ''));
+    poe('info', (rede && rede.modo ? (rede.modo === 'direto' ? 'Ligação direta' : 'Pela internet') + (ms ? ' · atraso ' + ms + ' ms' : '') : 'Teclado') + (ac && ac.state !== 'running' ? ' · aperte uma seta na TV para ligar o som' : ''));
   }
   var a0 = 0, soma = 0, qd = 0, n = 0, lentos = 0;
   function quadro(t) {
