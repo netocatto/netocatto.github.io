@@ -3,46 +3,59 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#d9e2ff">
 <title>Jogos na TV</title>
 <style>
-@font-face{font-family:Archivo;src:url(fonts/archivo.woff2) format("woff2");font-weight:100 900;font-stretch:62% 125%}
-@font-face{font-family:Baloo;src:url(fonts/Baloo2.ttf);font-weight:400 800}
+/* Vidro claro: cartões translúcidos sobre luzes em tom pastel; o jogo escolhido cresce */
+@font-face{font-family:Outfit;src:url(fonts/outfit.woff2) format("woff2");font-weight:100 900;font-display:block}
 *{box-sizing:border-box;margin:0}
-html{font-size:min(1vw,1.7778vh)}
-body{background:#17110f;color:#f7ecd8;font:500 1.75rem/1.28 Archivo,system-ui,sans-serif;min-height:100vh;display:flex;flex-direction:column;justify-content:center;padding:3rem 3.4rem;gap:3rem}
-h1{font-size:4.4rem;line-height:1;font-weight:900;font-stretch:80%;word-spacing:.05em}
-nav{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1.8rem}
-a{border-radius:1.6rem;padding:2.2rem 2rem;height:36rem;display:grid;grid-template-rows:9rem 1fr 7rem;color:inherit;text-decoration:none}
-a:focus,a:hover{outline:.6rem solid #fff;outline-offset:.4rem}
-b{font:800 4.05rem/.95 Baloo,sans-serif}
-b i{font-style:normal}
-svg{width:11rem;height:11rem;place-self:center;fill:none;stroke-linecap:round;stroke-linejoin:round;stroke-width:6}
-.mus{background:#c22a1c}.mus b{font:900 4.1rem/.95 Archivo,sans-serif;font-stretch:76%;letter-spacing:-.01em;word-spacing:.06em;white-space:nowrap}.mus i{color:#17110f}
-.des{background:#2b1f63}.des b{color:#ffd23f}.des i{color:#3ddbd9}
-.tel{background:#b3265a}.tel i{color:#ffd23f}
-.ban{background:#0f6b62}.ban i{color:#ffd23f}
-@media(max-width:700px){html{font-size:10px}nav{grid-template-columns:1fr}a{height:auto;grid-template-rows:auto 14rem auto}}
+html{font-size:1vw;font-size:min(1vw,1.7778vh)}
+body{min-height:100vh;color:#231b58;font:400 1.8rem/1.3 Outfit,system-ui,sans-serif;display:flex;flex-direction:column;justify-content:center;align-items:center;
+  background:radial-gradient(circle at 16% 76%,rgba(143,208,255,.95),rgba(143,208,255,0) 34%),radial-gradient(circle at 61% 14%,rgba(255,212,154,.95),rgba(255,212,154,0) 30%),radial-gradient(circle at 91% 78%,rgba(255,169,208,.95),rgba(255,169,208,0) 34%),linear-gradient(120deg,#cfe6ff,#e6dcff 55%,#ffe0ea)}
+main{width:90.6rem}
+h1{font-size:4.9rem;line-height:1.1;font-weight:700;margin-bottom:2.8rem}
+nav{display:flex;align-items:center;justify-content:space-between;height:37rem}
+a{position:relative;width:18.4rem;height:27.4rem;padding:2.2rem 2rem;border-radius:3.1rem;border:.16rem solid #fff;color:inherit;text-decoration:none;outline:0;overflow:hidden;
+  display:flex;flex-direction:column;justify-content:space-between;background:linear-gradient(155deg,rgba(255,255,255,.66),rgba(255,255,255,.3));box-shadow:0 1.4rem 2.8rem rgba(70,50,160,.16);transition:width .28s cubic-bezier(.2,.8,.3,1),height .28s cubic-bezier(.2,.8,.3,1)}
+svg{display:block;width:11rem;height:11rem;flex:none;overflow:visible;transition:width .28s,height .28s}
+b{margin-top:auto;font-size:2.6rem;line-height:1.12;font-weight:700;white-space:nowrap}
+a span{display:none;margin-top:.8rem;width:26rem;text-wrap:balance}
+a.on{width:31.4rem;height:36.2rem;padding:2.4rem 2.5rem;overflow:visible;background:linear-gradient(155deg,rgba(255,255,255,.95),rgba(255,255,255,.6));box-shadow:0 0 0 .5rem #4b3fe0,0 2.4rem 4.8rem rgba(70,50,160,.3)}
+a.on svg{width:17rem;height:17rem}
+a.on b{font-size:3.85rem;line-height:1.05}
+a.on span{display:block}
+@media(max-width:700px){html{font-size:9px}body{display:block;padding:24px 16px}main{width:auto}nav{display:block;height:auto}a,a.on{width:auto;height:auto;display:block;margin-bottom:16px;padding:18px}a svg,a.on svg{width:96px;height:96px}a span,a.on span{display:block;margin-top:4px;width:auto;font-size:16px}a b,a.on b{font-size:28px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
 <body>
+<svg style="position:absolute;width:0;height:0" aria-hidden="true"><defs>
+<linearGradient id="gaz" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#5cc3ff"/><stop offset=".5" stop-color="#1877f2"/><stop offset="1" stop-color="#0a3fae"/></linearGradient>
+<linearGradient id="gvm" x1="1" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff8a7a"/><stop offset=".5" stop-color="#ee2a2a"/><stop offset="1" stop-color="#9c0c18"/></linearGradient>
+<linearGradient id="gam" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#ffe978"/><stop offset=".34" stop-color="#ffe978"/><stop offset=".34" stop-color="#ffc21a"/><stop offset=".7" stop-color="#ffc21a"/><stop offset=".7" stop-color="#e98f00"/></linearGradient>
+<radialGradient id="gmar" cx=".35" cy=".28" r=".8"><stop offset="0" stop-color="#9be4ff"/><stop offset=".45" stop-color="#2a9df4"/><stop offset="1" stop-color="#0b3f9e"/></radialGradient>
+<linearGradient id="gvd" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#b6f25c"/><stop offset="1" stop-color="#1f9a3c"/></linearGradient>
+<linearGradient id="grx" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff9ad8"/><stop offset=".5" stop-color="#e933a8"/><stop offset="1" stop-color="#7a1fb0"/></linearGradient>
+<linearGradient id="gbr" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#19b955"/><stop offset="1" stop-color="#007a35"/></linearGradient></defs></svg>
+<main>
 <h1>O que vamos jogar?</h1>
 <nav>
-  <a class="des" href="desenha-ai/tv.html?jogo=desenha"><b>Desenha <i>Aí!</i></b>
-    <svg viewBox="0 0 100 100" aria-hidden="true"><path d="M34 70l-10 4 4-10L72 20a7 7 0 0 1 10 10Z" stroke="#fff"/><path d="M63 29l10 10" stroke="#fff"/><path d="M12 90c14-10 22 6 36-2s20-6 40 0" stroke="#3ddbd9"/></svg>
-    <span>Um desenha, os outros adivinham</span></a>
-  <a class="tel" href="desenha-ai/tv.html?jogo=telefone"><b>Telefone <i>sem fio</i></b>
-    <svg viewBox="0 0 130 100" style="width:14.3rem" aria-hidden="true"><g><path d="M33 72c4 9 9 4 11-1s6-7 8-2 4 2 5-1" stroke="#ffd23f" stroke-width="5"/><path d="M20 12h9a4 4 0 0 1 4 4v9a4 4 0 0 1-4 4h-5c-4 8-4 18 0 26h5a4 4 0 0 1 4 4v9a4 4 0 0 1-4 4h-9C5 62 5 22 20 12Z" transform="rotate(-14 20 42)" stroke="#fff" fill="#b3265a"/></g><g transform="matrix(-1 0 0 1 130 0)"><path d="M33 72c4 9 9 4 11-1s6-7 8-2 4 2 5-1" stroke="#ffd23f" stroke-width="5"/><path d="M20 12h9a4 4 0 0 1 4 4v9a4 4 0 0 1-4 4h-5c-4 8-4 18 0 26h5a4 4 0 0 1 4 4v9a4 4 0 0 1-4 4h-9C5 62 5 22 20 12Z" transform="rotate(-14 20 42)" stroke="#fff" fill="#b3265a"/></g><path d="M65 55V43M54 57l-6-9M76 57l6-9" stroke="#ffd23f" stroke-width="5"/></svg>
-    <span>Escreve, desenha, descreve e ri no final</span></a>
-  <a class="ban" href="desenha-ai/tv.html?jogo=bandeiras"><b>Jogo das <i>Bandeiras</i></b>
-    <svg viewBox="0 0 100 100" aria-hidden="true"><path d="M22 12v80" stroke="#fff"/><path d="M22 18c20-10 32 10 58 0v40c-26 10-38-10-58 0" stroke="#fff"/><circle cx="51" cy="38" r="8" fill="#ffd23f"/></svg>
-    <span>Adivinhe o país ou marque no mapa</span></a>
-  <a class="mus" href="qual-e-a-musica-tv/tv.html?abrir=1"><b>Qual é<br><i>a música?</i></b>
-    <svg viewBox="0 0 130 100" style="width:14.3rem" aria-hidden="true"><g fill="#f7ecd8" stroke="none"><ellipse cx="42" cy="80" rx="13" ry="10" transform="rotate(-18 42 80)"/><ellipse cx="80" cy="71" rx="13" ry="10" transform="rotate(-18 80 71)"/><path d="M49 78V24L93 13V69H87V31L55 39V78Z"/></g><g transform="translate(14 56) scale(0.95)" fill="#17110f" stroke="none"><ellipse cx="0" cy="0" rx="9" ry="7" transform="rotate(-18)"/><path d="M5 0V-38H9.2c1 10 14 11 11 26c-2-8-7-10-11-11V0Z"/></g><g transform="translate(108 88) scale(1.05)" fill="#17110f" stroke="none"><ellipse cx="0" cy="0" rx="9" ry="7" transform="rotate(-18)"/><path d="M5 0V-38H9.2c1 10 14 11 11 26c-2-8-7-10-11-11V0Z"/></g></svg>
-    <span>A TV toca e o mais rápido responde</span></a>
+  <a href="desenha-ai/tv.html?jogo=desenha"><svg viewBox="-14 -14 228 228" aria-hidden="true"><g transform="rotate(40 100 100)"><path d="M78 24a12 12 0 0 1 12-12h20a12 12 0 0 1 12 12v14H78Z" fill="#ff7fb0"/><path d="M78 36h44v16H78Z" fill="#c9d3e6"/><path d="M78 41h44M78 47h44" stroke="#8593b3" stroke-width="2"/><path d="M78 52h44v90H78Z" fill="url(#gam)"/><path d="M78 142l7-5 8 5 7-5 8 5 7-5 7 5-22 46Z" fill="#ffdcae"/><path d="M91 169h18l-9 19Z" fill="#1b2250"/><path d="M85 18v112" stroke="#fff" stroke-opacity=".7" stroke-width="5" stroke-linecap="round"/></g></svg><b>Desenha<br>Aí!</b><span>Um desenha, os outros adivinham</span></a>
+  <a href="desenha-ai/tv.html?jogo=telefone"><svg viewBox="-14 -14 228 228" aria-hidden="true"><path d="M58 166q10 12 14-2t13-5" fill="none" stroke="#1877f2" stroke-width="8" stroke-linecap="round"/><path d="M142 166q-10 12-14-2t-13-5" fill="none" stroke="#ee2a2a" stroke-width="8" stroke-linecap="round"/><g transform="translate(-12 12) rotate(-14 40 80) scale(2.15)"><path d="M20 12h9a4 4 0 0 1 4 4v9a4 4 0 0 1-4 4h-5c-4 8-4 18 0 26h5a4 4 0 0 1 4 4v9a4 4 0 0 1-4 4h-9C5 62 5 22 20 12Z" fill="url(#gaz)"/><path d="M15 22C9 36 9 50 15 63" fill="none" stroke="#fff" stroke-opacity=".65" stroke-width="3" stroke-linecap="round"/><path d="M30 17v7M30 60v7" stroke="#fff" stroke-opacity=".7" stroke-width="2.4" stroke-linecap="round"/></g><g transform="translate(212 12) scale(-1 1) rotate(-14 40 80) scale(2.15)"><path d="M20 12h9a4 4 0 0 1 4 4v9a4 4 0 0 1-4 4h-5c-4 8-4 18 0 26h5a4 4 0 0 1 4 4v9a4 4 0 0 1-4 4h-9C5 62 5 22 20 12Z" fill="url(#gvm)"/><path d="M15 22C9 36 9 50 15 63" fill="none" stroke="#fff" stroke-opacity=".65" stroke-width="3" stroke-linecap="round"/><path d="M30 17v7M30 60v7" stroke="#fff" stroke-opacity=".7" stroke-width="2.4" stroke-linecap="round"/></g><path d="M96 138l1-30h7l-1 30ZM86 142L70 118l10-6ZM114 142l16-24-10-6Z" fill="#ffb800"/></svg><b>Telefone<br>sem fio</b><span>Escreve, desenha, descreve e ri no final</span></a>
+  <a href="desenha-ai/tv.html?jogo=bandeiras"><svg viewBox="-14 -14 228 228" aria-hidden="true"><circle cx="92" cy="114" r="70" fill="url(#gmar)"/><path d="M50 60c20-14 40-10 44 4s-18 14-16 28 22 12 18 32-20 14-24 34c-12-6-10-22-18-34S24 108 26 92s10-24 24-32ZM118 84c14-8 30-2 38 10 8 20 4 40-8 56-12 4-12-10-20-16s-18-4-20-20 0-24 10-30Z" fill="url(#gvd)"/><path d="M40 88a56 56 0 0 1 30-32" fill="none" stroke="#fff" stroke-opacity=".75" stroke-width="8" stroke-linecap="round"/><rect x="124" y="2" width="9" height="92" rx="4" fill="#fff" stroke="#b9c3e0" stroke-width="1.5"/><g transform="translate(133 6)"><path d="M0 2C25-12 40 12 72 0V50C42 62 27 38 0 52Z" fill="url(#gbr)"/><path d="M7 28C20 18 27 12 36 6 44 14 54 19 65 24 54 32 46 40 37 47 27 39 18 34 7 28Z" fill="#ffd91a"/><circle cx="36.5" cy="26.500" r="11.500" fill="#1c3f94"/><path d="M25.800 24c8-2.500 15 0 21 6.500" fill="none" stroke="#fff" stroke-width="3"/></g></svg><b>Jogo das<br>Bandeiras</b><span>Adivinhe o país ou marque no mapa</span></a>
+  <a href="qual-e-a-musica-tv/tv.html?abrir=1"><svg viewBox="-14 -14 228 228" aria-hidden="true"><path d="M62 150V52L160 28V128a27 21 0 1 1-18-19V72L80 87V152a27 21 0 1 1-18-19Z" fill="url(#grx)"/><path d="M70 60l80-20" stroke="#fff" stroke-opacity=".75" stroke-width="7" stroke-linecap="round"/><path d="M34 150q4-8 13-9M114 128q4-8 13-9" fill="none" stroke="#fff" stroke-opacity=".75" stroke-width="6" stroke-linecap="round"/></svg><b>Qual é<br>a música?</b><span>A TV toca e o mais rápido responde</span></a>
 </nav>
+</main>
 <script>
-// controle remoto: setas trocam de jogo, OK abre
-var c=[].slice.call(document.querySelectorAll('a'));c[0].focus();
+// controle remoto: setas trocam de jogo, OK abre. O mouse também escolhe. Lembra o último jogo aberto.
+var c=[].slice.call(document.querySelectorAll('a')),mem={le:function(){try{return +localStorage.getItem('menu_jogo')||0}catch(e){return 0}},guarda:function(i){try{localStorage.setItem('menu_jogo',i)}catch(e){}}};
+function marca(i){c.forEach(function(a,j){a.className=i===j?'on':''})}
+c.forEach(function(a,i){
+  a.addEventListener('focus',function(){marca(i)});
+  a.addEventListener('mousemove',function(){if(document.activeElement!==a)a.focus()});
+  a.addEventListener('click',function(){mem.guarda(i)});
+});
+var ini=mem.le();(c[ini]||c[0]).focus();marca(c[ini]?ini:0);
 addEventListener('keydown',function(e){var p={ArrowRight:1,ArrowDown:1,ArrowLeft:-1,ArrowUp:-1}[e.key];if(!p)return;e.preventDefault();var i=c.indexOf(document.activeElement);c[i<0?0:(i+p+c.length)%c.length].focus()});
 </script>
 </body>
