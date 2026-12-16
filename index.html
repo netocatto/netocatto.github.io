@@ -9,33 +9,36 @@
 @font-face{font-family:Baloo;src:url(fonts/Baloo2.ttf);font-weight:400 800}
 *{box-sizing:border-box;margin:0}
 html{font-size:min(1vw,1.7778vh)}
-body{background:#17110f;color:#f7ecd8;font:500 2rem/1.25 Archivo,system-ui,sans-serif;min-height:100vh;display:flex;flex-direction:column;padding:3rem 3.4rem 2.6rem;gap:2.2rem}
-h1{font-size:4.4rem;line-height:1;font-weight:900;font-stretch:80%}
-nav{flex:1;display:grid;grid-template-columns:repeat(3,1fr);gap:2rem}
-a{position:relative;overflow:hidden;border-radius:1.6rem;padding:2.4rem;display:flex;flex-direction:column;justify-content:space-between;color:inherit;text-decoration:none;transition:transform .18s}
+body{background:#17110f;color:#f7ecd8;font:500 1.75rem/1.28 Archivo,system-ui,sans-serif;min-height:100vh;display:flex;flex-direction:column;justify-content:center;padding:3rem 3.4rem;gap:3rem}
+h1{font-size:4.4rem;line-height:1;font-weight:900;font-stretch:80%;word-spacing:.05em}
+nav{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1.8rem}
+a{border-radius:1.6rem;padding:2.2rem 2rem;height:36rem;display:grid;grid-template-rows:9rem 1fr 7rem;color:inherit;text-decoration:none}
 a:focus,a:hover{outline:.6rem solid #fff;outline-offset:.4rem}
-b{display:block;font-size:6.3rem;line-height:.9;font-weight:900;font-stretch:76%;letter-spacing:-.015em;word-spacing:.07em;position:relative}
-span{font-size:2rem;line-height:1.25;max-width:24rem;position:relative}
-svg{position:absolute;inset:0;width:100%;height:100%}
-.mus{background:#c22a1c}.mus b{font-size:5.9rem;white-space:nowrap}.mus b i{font-style:normal;color:#17110f}
-.des{background:#2b1f63;font-family:Baloo,sans-serif}.des b{font-size:6.5rem;font-weight:800;color:#ffd23f;font-stretch:100%;line-height:.82}.des b i{font-style:normal;color:#3ddbd9}
-.map{background:#0f6b62}
-@media(max-width:700px){html{font-size:11px}nav{grid-template-columns:1fr}a{min-height:24rem}}
-@media(prefers-reduced-motion:reduce){a{transition:none}}
+b{font:800 4.05rem/.95 Baloo,sans-serif}
+b i{font-style:normal}
+svg{width:11rem;height:11rem;place-self:center;fill:none;stroke-linecap:round;stroke-linejoin:round;stroke-width:6}
+.mus{background:#c22a1c}.mus b{font:900 4.1rem/.95 Archivo,sans-serif;font-stretch:76%;letter-spacing:-.01em;word-spacing:.06em;white-space:nowrap}.mus i{color:#17110f}
+.des{background:#2b1f63}.des b{color:#ffd23f}.des i{color:#3ddbd9}
+.tel{background:#b3265a}.tel i{color:#ffd23f}
+.ban{background:#0f6b62}.ban i{color:#ffd23f}
+@media(max-width:700px){html{font-size:10px}nav{grid-template-columns:1fr}a{height:auto;grid-template-rows:auto 14rem auto}}
 </style>
 </head>
 <body>
 <h1>O que vamos jogar?</h1>
 <nav>
-  <a class="mus" href="https://netocatto.github.io/qual-e-a-musica-tv/tv.html">
-    <svg viewBox="0 0 300 460" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><circle cx="205" cy="265" r="62" fill="#f7ecd8"/><circle cx="107" cy="296" r="31" fill="#17110f"/><circle cx="52" cy="312" r="15" fill="#f7ecd8"/></svg>
-    <b>Qual é<br><i>a música?</i></b><span>A TV toca e o mais rápido responde</span></a>
-  <a class="des" href="https://netocatto.github.io/desenha-ai/tv.html">
-    <svg viewBox="0 0 300 460" preserveAspectRatio="xMidYMid slice" aria-hidden="true" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="9"><path stroke="#fff" d="M70 330V255l62-48 64 47v77Z"/><path stroke="#ff6b8b" d="M116 330v-42h32v42"/><path stroke="#ffd23f" d="M236 190m-20 0a20 20 0 1 0 40 0a20 20 0 1 0-40 0M236 152v-9M274 190h9M263 163l7-7"/></svg>
-    <b>Desenha <i>Aí!</i></b><span>Um desenha no celular e todos adivinham. Tem Telefone sem fio também</span></a>
-  <a class="map" href="https://netocatto.github.io/desenha-ai/tv.html">
-    <svg viewBox="0 0 300 460" preserveAspectRatio="xMidYMid slice" aria-hidden="true" fill="none"><circle cx="150" cy="270" r="84" fill="#0a4f49"/><g stroke="#f2b233" stroke-width="5"><circle cx="150" cy="270" r="84"/><ellipse cx="150" cy="270" rx="38" ry="84"/><path d="M66 270h168M78 226h144M78 314h144"/></g><path d="M186 254c-26-30-30-40-30-52a30 30 0 0 1 60 0c0 12-4 22-30 52Z" fill="#f7ecd8"/><circle cx="186" cy="202" r="11" fill="#c22a1c"/></svg>
-    <b>Mapas e bandeiras</b><span>No celular, o mestre escolhe Jogo das Bandeiras</span></a>
+  <a class="des" href="desenha-ai/tv.html?jogo=desenha"><b>Desenha <i>Aí!</i></b>
+    <svg viewBox="0 0 100 100" aria-hidden="true"><path d="M34 70l-10 4 4-10L72 20a7 7 0 0 1 10 10Z" stroke="#fff"/><path d="M63 29l10 10" stroke="#fff"/><path d="M12 90c14-10 22 6 36-2s20-6 40 0" stroke="#3ddbd9"/></svg>
+    <span>Um desenha, os outros adivinham</span></a>
+  <a class="tel" href="desenha-ai/tv.html?jogo=telefone"><b>Telefone <i>sem fio</i></b>
+    <svg viewBox="0 0 100 100" aria-hidden="true"><path d="M8 22l22-8 10 26-22 8Z" stroke="#fff"/><path d="M70 60l22 8-10 26-22-8Z" stroke="#fff"/><path d="M29 44c4 34 18-8 36 29" stroke="#ffd23f"/></svg>
+    <span>Escreve, desenha, descreve e ri no final</span></a>
+  <a class="ban" href="desenha-ai/tv.html?jogo=bandeiras"><b>Jogo das <i>Bandeiras</i></b>
+    <svg viewBox="0 0 100 100" aria-hidden="true"><path d="M22 12v80" stroke="#fff"/><path d="M22 18c20-10 32 10 58 0v40c-26 10-38-10-58 0" stroke="#fff"/><circle cx="51" cy="38" r="8" fill="#ffd23f"/></svg>
+    <span>Adivinhe o país ou marque no mapa</span></a>
+  <a class="mus" href="qual-e-a-musica-tv/tv.html?abrir=1"><b>Qual é<br><i>a música?</i></b>
+    <svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="68" cy="52" r="26" fill="#f7ecd8"/><circle cx="29" cy="65" r="13" fill="#17110f"/><circle cx="8" cy="72" r="6" fill="#f7ecd8"/></svg>
+    <span>A TV toca e o mais rápido responde</span></a>
 </nav>
 <script>
 // controle remoto: setas trocam de jogo, OK abre
