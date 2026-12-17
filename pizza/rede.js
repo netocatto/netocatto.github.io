@@ -47,7 +47,7 @@
         T.db = db; var v = null; try { v = le(localStorage.getItem('pz_sala')); } catch (e) { }
         var A = 'ABCDEFGHJKMNPQRTUVWXYZ', r = function (x) { return x[Math.floor(Math.random() * x.length)]; };
         function tenta(i) {
-          var velho = i === 0 && v && v.uid === db.uid && Date.now() - v.em < 6 * 3600e3, c = velho ? v.cod : r(A) + r(A) + r(A) + r('23456789');
+          var velho = i === 0 && v && v.uid === db.uid && v.cod && v.cod[0] === 'P' && Date.now() - v.em < 6 * 3600e3, c = velho ? v.cod : 'P' + r(A) + r(A) + r('23456789');   // a primeira letra diz o jogo (página /entrar)
           return db.get('salas/' + c + '/host').catch(function () { return null; }).then(function (h) { if (h && h.uid !== db.uid) return tenta(i + 1); return db.set('salas/' + c + '/host', { uid: db.uid, criado: db.TS, online: true }).then(function () { T.cod = c; }, function (e) { if (i > 5) throw e; return tenta(i + 1); }); });
         }
         return tenta(0).then(function () {

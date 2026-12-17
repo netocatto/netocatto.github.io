@@ -47,7 +47,10 @@
   function pessoa(b) { return EL.filter(function (e) { return e[0] === b; })[0] || EL[0]; }
   function rosto(b, t) { var i = EL.indexOf(pessoa(b)); return '<span class="ros"><i style="background-position:' + i / (EL.length - 1) * 100 + '% 0"></i><u>' + t + '</u></span>'; }
   var ESTRELA = function (c) { return '<svg viewBox="0 0 40 40" aria-hidden="true"><path d="M20 3l5 11 12 1.500-9 8 2.500 12L20 29.500 9.500 35.500 12 23.500l-9-8L15 14Z" fill="' + c + '" stroke="' + c + '" stroke-width="3" stroke-linejoin="round"/></svg>'; };
+  // QR code no canto, pedido pelo administrador no meio da partida: some sozinho
+  var qrT = 0; function canto(on) { clearTimeout(qrT); qrT = on ? setTimeout(function () { canto(false); }, 45000) : 0; $('canto').hidden = !on; }
   function sala() {
+    if (f.etapa !== 'jogo') canto(false);
     var a = f.ativos(), fim = f.etapa === 'fim', jogo = f.etapa === 'jogo', livre = a.length > 0, D = !!f.L.duelo, pl = f.times ? f.times.map(function (t) { return t.din; }) : null;
     $('entra').hidden = $('menu').hidden = jogo && livre; $('hud').hidden = !jogo || D; $('duo').hidden = !jogo || !D; $('risco').hidden = !D; $('info').hidden = !jogo; $('info').className = D ? 'meio' : ''; if (!jogo || D) $('msg').hidden = true; if (jogo && livre) { $('menu').blur(); return; }
     $('est').hidden = !fim || D; $('tit').textContent = jogo ? 'Jogo em pausa' : fim ? (D ? (pl[0] === pl[1] ? 'Empate!' : P.EQ[pl[0] > pl[1] ? 0 : 1][0] + ' venceu!') : 'R$ ' + f.din) : a.length ? (D ? 'Duas equipes: ' + f.L.nome : 'Fase ' + f.L.id + ': ' + f.L.nome) : 'Pizzaria';
@@ -59,14 +62,16 @@
   function sai() { if (rede) rede.fecha().then(function () { location.href = '../'; }); else location.href = '../'; }
   $('menu').onclick = sai; var tMenu = null;
   function mostraMenu() { $('menu').hidden = false; $('menu').focus(); clearTimeout(tMenu); if (f.etapa === 'jogo' && $('entra').hidden) tMenu = setTimeout(function () { if (f.etapa === 'jogo') { $('menu').hidden = true; $('menu').blur(); } }, 6000); }
+  // a partida acabou (ou todos saíram e ela parou): quem estava esperando entra
+  function libera() { if (f.esp.length && (f.etapa !== 'jogo' || !f.ativos().length)) { f.libera(); sala(); } }
   function comeca() { if (!f.pode()) return; f.comeca(); f.js.forEach(function (p) { p.c = null; }); sala(); }
   function estado(uid, o) {                                // contadores (a, d, cm) avisam cada toque, mesmo que um pacote se perca
-    var dono = f.j(uid), k0 = f.casa(uid), p = k0 && k0.j(uid) || dono, q = quem[uid]; if (!dono) return; if (!q || q.ss !== o.ss) return;
+    if (f.espera(uid) && quem[uid] && quem[uid].ss === o.ss) { quem[uid].pg = o.pg; return; } var dono = f.j(uid), k0 = f.casa(uid), p = k0 && k0.j(uid) || dono, q = quem[uid]; if (!dono) return; if (!q || q.ss !== o.ss) return;
     p.c = { x: o.x || 0, y: o.y || 0, u: o.u || 0 }; p.atraso = o.r || 0; q.pg = o.pg;
     if (f.modo === 'dificil') for (var n = Math.min(3, (o.a || 0) - q.a); n > 0; n--) if (k0) k0.aperta(uid); q.a = o.a || 0;
     if (o.d && o.d[0] !== q.dn) { q.dn = o.d[0]; if (f.modo === 'facil' && k0) k0.vai(uid, o.d[1]); }
     if (o.cm && o.cm[0] !== q.cm) {
-      q.cm = o.cm[0]; var k = o.cm[1], x = o.cm[2]; if (k === 'eq') { f.troca(uid); return sala(); } if (f.ativos()[0] !== dono) return; if (k === 'sai') return sai(); var par = f.etapa !== 'jogo';
+      q.cm = o.cm[0]; var k = o.cm[1], x = o.cm[2]; if (k === 'eq') { f.troca(uid); return sala(); } if (f.ativos()[0] !== dono) return; if (k === 'qr') { if (f.etapa === 'jogo') canto(!qrT); return; } if (k === 'sai') return sai(); var par = f.etapa !== 'jogo';
       if (par && k === 'musica') { MUS.on = x === '1'; try { localStorage.setItem('pz_musica', x); } catch (e) { } } if (par && k === 'modo' && MODOS[x]) f.modo = x; if (par && k === 'fase') { f.etapa = 'sala'; f.fase(+x); cenario(); } if (par && k === 'comeca') return comeca(); if (!par && k === 'para') { f.etapa = 'sala'; f.times = null; f.reinicia(); } sala();
     }
   }
@@ -75,9 +80,9 @@
   function ordena(uid) { var c = $('cod').textContent; if (ordem.c !== c) ordem = { c: c, u: [] }; if (ordem.u.indexOf(uid) < 0) ordem.u.push(uid); if (f.etapa !== 'jogo') f.js.sort(function (a, b) { return ordem.u.indexOf(a.uid) - ordem.u.indexOf(b.uid); }); try { localStorage.setItem('pz_ordem', JSON.stringify(ordem)); } catch (e) { } }
   if (window.Rede) {
     rede = window.Rede.TV({
-      sala: function (cod) { var u = new URL('celular.html', location.href); u.search = '?sala=' + cod; var q = window.qrcode(0, 'M'); q.addData(u.href); q.make(); $('qr').innerHTML = q.createSvgTag({ cellSize: 4, margin: 0, scalable: true }); $('cod').textContent = cod; $('url').textContent = 'Ou abra ' + u.href.replace(/^https?:\/\//, '').split('?')[0]; sala(); },
-      entra: function (uid, b) { var r = f.entra(uid, pessoa(b.b)[0]); if (r.ok) { var c = b.c || [0, 0, 0]; if (!quem[uid] || quem[uid].ss !== b.ss) quem[uid] = { ss: b.ss, a: c[0], cm: c[1], dn: c[2] }; foto('b_' + f.j(uid).b); ordena(uid); sala(); } return r; },
-      saiu: function (uid) { f.sai(uid); ordem.u = ordem.u.filter(function (x) { return x !== uid; }); delete quem[uid]; sala(); }, estado: estado
+      sala: function (cod) { var u = new URL('celular.html', location.href); u.search = '?sala=' + cod; var q = window.qrcode(0, 'M'); q.addData(u.href); q.make(); $('qr').innerHTML = q.createSvgTag({ cellSize: 4, margin: 0, scalable: true }); $('cod').textContent = cod; var ent = new URL('../entrar', location.href).href.replace(/^https?:\/\//, ''), q2 = window.qrcode(0, 'L'); q2.addData(u.href); q2.make(); $('canto').innerHTML = q2.createSvgTag({ cellSize: 4, margin: 0, scalable: true }) + '<b>' + cod + '</b><span>' + ent + '</span>'; $('url').textContent = 'Ou abra ' + ent + ' e digite o código'; sala(); },
+      entra: function (uid, b) { var r = f.entra(uid, pessoa(b.b)[0]); if (r.ok) { var c = b.c || [0, 0, 0]; if (!quem[uid] || quem[uid].ss !== b.ss) quem[uid] = { ss: b.ss, a: c[0], cm: c[1], dn: c[2] }; foto('b_' + pessoa(b.b)[0]); ordena(uid); if (r.esp) (f.times || [f]).forEach(function (t) { t.diz(pessoa(b.b)[1] + ' entra na próxima partida', 'pedido'); }); sala(); } return r; },
+      saiu: function (uid) { f.sai(uid); ordem.u = ordem.u.filter(function (x) { return x !== uid; }); delete quem[uid]; libera(); sala(); }, estado: estado
     });
     rede.abre().catch(function (e) { $('txt').textContent = e.message || 'Não consegui abrir a sala.'; });
   }
@@ -192,8 +197,8 @@
     if (qd === 90) { if (soma / qd > 24 && Q > .5 && document.visibilityState === 'visible' && ++lentos > 1) { tam(Q > .7 ? .667 : .5); lentos = 0; } window.__fps = Math.round(1000 * qd / soma); soma = qd = 0; }   // TV lenta: desenha com menos pontos
     f.ativos().forEach(function (p) { var k = f.casa(p.uid); p = k && k.j(p.uid) || p; if (p.uid === 'teclado') p.c = { x: (tec.ArrowRight ? 1 : 0) - (tec.ArrowLeft ? 1 : 0), y: (tec.ArrowDown ? 1 : 0) - (tec.ArrowUp ? 1 : 0), u: tec.x ? 1 : 0 }; else if (rede && rede.parado(p.uid)) p.c = null; });
     var antes = f.etapa; f.anda(dt); musica(); if (antes === 'jogo' && f.etapa === 'fim' && f.L.duelo) sala(); else if (antes === 'jogo' && f.etapa === 'fim') { var v = rec[f.L.id] || [0, 0]; rec[f.L.id] = [Math.max(v[0], f.estrelas()), Math.max(v[1], f.din)]; try { localStorage.setItem('pz_rec', JSON.stringify(rec)); } catch (e) { } sala(); }
-    desenha(t); if (++n % 4 === 0) textos();
-    if (rede) f.ativos().forEach(function (p) { var v = f.ve(p.uid); if (f.etapa !== 'jogo') { v.rec = rec; v.mu = MUS.on ? 1 : 0; } rede.envia(p.uid, v, quem[p.uid] ? quem[p.uid].pg : 0); });
+    libera(); desenha(t); if (++n % 4 === 0) textos();
+    if (rede) f.ativos().concat(f.esp).forEach(function (p) { var v = f.ve(p.uid); v.qr = qrT ? 1 : 0; if (f.etapa !== 'jogo') { v.rec = rec; v.mu = MUS.on ? 1 : 0; } rede.envia(p.uid, v, quem[p.uid] ? quem[p.uid].pg : 0); });
   }
   requestAnimationFrame(quadro);
 })();

@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#d9e2ff">
+<title>Entrar na sala</title>
+<style>
+/* Mesma cara do menu de jogos. A primeira letra do código diz qual é o jogo. */
+@font-face{font-family:Outfit;src:url(../fonts/outfit.woff2) format("woff2");font-weight:100 900;font-display:block}
+*{box-sizing:border-box;margin:0}
+body{min-height:100vh;min-height:100dvh;padding:24px 20px;color:#231b58;font:400 18px/1.4 Outfit,system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  background:radial-gradient(circle at 10% 80%,rgba(143,208,255,.95),rgba(143,208,255,0) 45%),radial-gradient(circle at 90% 10%,rgba(255,212,154,.95),rgba(255,212,154,0) 42%),radial-gradient(circle at 95% 90%,rgba(255,169,208,.95),rgba(255,169,208,0) 45%),linear-gradient(120deg,#cfe6ff,#e6dcff 55%,#ffe0ea)}
+form{width:100%;max-width:400px}
+h1{font-size:40px;line-height:1.1;font-weight:700}
+label{display:block;margin:10px 0 22px}
+input{display:block;width:100%;height:96px;border:3px solid #fff;border-radius:26px;background:rgba(255,255,255,.75);color:inherit;font:700 52px/1 Outfit,system-ui,sans-serif;text-align:center;letter-spacing:.18em;text-indent:.18em;text-transform:uppercase;outline:0;box-shadow:0 12px 28px rgba(70,50,160,.16)}
+input:focus{border-color:#4b3fe0;background:#fff}
+#av{min-height:52px;margin:14px 4px;font-weight:600}#av.ruim{color:#b3132c}
+button{width:100%;height:62px;border:0;border-radius:22px;background:#4b3fe0;color:#fff;font:700 22px/1 Outfit,system-ui,sans-serif}
+button:disabled{opacity:.45}
+button:focus-visible{outline:4px solid #231b58;outline-offset:3px}
+</style>
+</head>
+<body>
+<form id="f" novalidate>
+  <h1>Entrar na sala</h1>
+  <label for="cod">Digite o código de 4 letras que aparece na TV. Serve para todos os jogos.</label>
+  <input id="cod" type="text" maxlength="4" autocomplete="off" autocorrect="off" autocapitalize="characters" spellcheck="false" enterkeyhint="go">
+  <p id="av" role="status"></p>
+  <button id="vai" disabled>Entrar</button>
+</form>
+<script>
+(function () {
+  var JOGOS = {                                            // primeira letra do código: nome e endereço do jogo
+    D: ['Desenha Aí!', '../desenha-ai/?sala='], T: ['Telefone sem fio', '../desenha-ai/?jogo=telefone&sala='], B: ['Jogo das Bandeiras', '../desenha-ai/?jogo=bandeiras&sala='],
+    M: ['Qual é a música?', '../qual-e-a-musica-tv/?sala='], P: ['Pizzaria', '../pizza/celular.html?sala='], E: ['Escape', '../escape/celular.html?sala=']
+  };
+  var $ = function (i) { return document.getElementById(i); }, cod = $('cod'), vai = $('vai'), indo = false, par = new URLSearchParams(location.search);
+  var limpa = function () { return cod.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 4); };
+  function diz(t, ruim) { $('av').textContent = t; $('av').className = ruim ? 'ruim' : ''; }
+
+  // ---- confere na internet se a sala existe, para um código digitado errado ser avisado aqui mesmo
+  function carrega(src) { return new Promise(function (ok, nao) { var s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = nao; document.head.appendChild(s); }); }
+  var G = 'https://www.gstatic.com/firebasejs/10.12.2/firebase-', banco = null;
+  function conecta() {
+    if (window.__bancoTeste) return window.__bancoTeste().then(function (b) { return b.get; });
+    return (window.firebase ? Promise.resolve() : carrega(G + 'app-compat.js')).then(function () { return Promise.all([carrega(G + 'auth-compat.js'), carrega(G + 'database-compat.js'), carrega('../pizza/firebase-config.js')]); }).then(function () {
+      var fb = window.firebase, app = fb.apps[0] || fb.initializeApp(window.FIREBASE_CONFIG), auth = fb.auth(app);
+      return new Promise(function (r) { var u = auth.onAuthStateChanged(function (x) { u(); r(x); }); }).then(function (u) { return u || auth.signInAnonymously(); }).then(function () { return function (p) { return fb.database(app).ref(p).get().then(function (s) { return s.val(); }); }; });
+    });
+  }
+  function existe(c) {                                     // true, false ou null (não deu para saber: segue mesmo assim, o jogo confere de novo)
+    banco = banco || conecta();
+    return Promise.race([banco.then(function (get) { return get('salas/' + c + '/host'); }).then(function (h) { return !!h; }), new Promise(function (r) { setTimeout(function () { r(null); }, 6000); })]).catch(function () { banco = null; return null; });
+  }
+
+  function entra() {
+    var c = limpa(), J; if (indo || c.length < 4) return; if (c[0] === '8') c = 'B' + c.slice(1); J = JOGOS[c[0]];   // 8 no começo só pode ser B
+    if (!J) return diz('Nenhum jogo usa código que começa com ' + c[0] + '. Confira na TV.', true);
+    indo = true; vai.disabled = true; diz('Procurando a sala…');
+    existe(c).then(function (s) {
+      indo = false; vai.disabled = false;
+      if (limpa().slice(1) !== c.slice(1)) { diz(''); return entra(); }
+      if (s === false) { diz('Não achei a sala ' + c + '. Confira o código na TV: ele muda quando o jogo muda.', true); cod.select(); return; }
+      diz('Abrindo ' + J[0] + '…'); location.href = J[1] + c + (par.has('aba') ? '&aba=1' : '');
+    });
+  }
+  cod.addEventListener('input', function () { var c = limpa(); vai.disabled = c.length < 4; if (!indo) diz(c && JOGOS[c[0] === '8' ? 'B' : c[0]] ? JOGOS[c[0] === '8' ? 'B' : c[0]][0] : ''); if (c.length === 4) entra(); });
+  $('f').addEventListener('submit', function (e) { e.preventDefault(); entra(); });
+  addEventListener('pageshow', function () { indo = false; diz(''); cod.focus(); });
+  if (par.get('sala')) { cod.value = par.get('sala'); entra(); }
+})();
+</script>
+</body>
+</html>

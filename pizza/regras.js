@@ -52,7 +52,7 @@
   function sala(L, x, y) { return L.portao ? (y < L.my + 80 ? 0 : 1) : L.cortes ? (x < L.cortes[0] ? 0 : x < L.cortes[1] ? 1 : 2) : 0; }
   FASES.forEach(function (L) { L.est = monta(L); });
 
-  function Fase(som) { this.som = som || function () { }; this.modo = 'dificil'; this.etapa = 'sala'; this.msgN = 0; this.t = 0; this.js = []; this.L = FASES[0]; this.times = null; this.card = []; this.reinicia(); }
+  function Fase(som) { this.som = som || function () { }; this.modo = 'dificil'; this.etapa = 'sala'; this.msgN = 0; this.t = 0; this.js = []; this.L = FASES[0]; this.times = null; this.card = []; this.esp = []; this.reinicia(); }
   var F = Fase.prototype;
   F.fase = function (n) { var L = FASES.filter(function (x) { return x.id === n; })[0]; if (L && this.etapa !== 'jogo') { this.L = L; this.times = null; this.reinicia(); } };
   F.casa = function (uid) { return this.times ? this.times.filter(function (t) { return t.j(uid); })[0] || null : this; };     // a cozinha em que a pessoa está
@@ -61,15 +61,19 @@
   F.pode = function () { var n = this.ativos().length, a = this.naEquipe(0).length, b = this.naEquipe(1).length; return this.L.duelo ? a > 0 && b > 0 && a < 5 && b < 5 : n >= this.L.min; };
   F.j = function (uid) { return this.js.filter(function (p) { return p.uid === uid; })[0]; };
   F.ativos = function () { return this.js.filter(function (p) { return p.on; }); };
+  // quem chega no meio da partida fica na lista de espera e entra quando ela acaba; quem só caiu da internet volta na hora
+  F.espera = function (uid) { return this.esp.filter(function (x) { return x.uid === uid; })[0]; };
+  F.libera = function () { var s = this, l = this.esp; this.esp = []; this.soltando = true; l.forEach(function (x) { s.entra(x.uid, x.b); }); this.soltando = false; };
   F.entra = function (uid, boneco) {
-    var p = this.j(uid), ocup = this.ativos().filter(function (x) { return x.uid !== uid; });
+    var p = this.j(uid), ocup = this.ativos().concat(this.esp).filter(function (x) { return x.uid !== uid; });
     if (ocup.some(function (x) { return x.b === boneco; })) return { erro: 'Esse boneco já foi escolhido. Pegue outro.', oc: ocup.map(function (x) { return x.b; }) };
+    var E = this.espera(uid); if (!p && this.etapa === 'jogo' && !this.soltando && (E || this.ativos().length)) { if (!E && this.js.length + this.esp.length >= MAX) return { erro: 'A cozinha está cheia: são 10 pessoas no máximo.' }; if (!E) this.esp.push(E = { uid: uid }); E.b = boneco; return { ok: true, esp: true }; }
     if (!p && ocup.length >= MAX) return { erro: 'A cozinha está cheia: são 10 pessoas no máximo.' };
-    if (this.times && !(p && this.casa(uid))) { var e = this.times[0].ativos().length <= this.times[1].ativos().length ? 0 : 1; if (this.times[e].ativos().length >= 4) return { erro: 'As duas equipes estão cheias. Espere a próxima partida.' }; if (p) p.eq = e; }
+    if (this.times && this.etapa === 'jogo' && !(p && this.casa(uid))) { var e = this.times[0].ativos().length <= this.times[1].ativos().length ? 0 : 1; if (this.times[e].ativos().length >= 4) return { erro: 'As duas equipes estão cheias. Espere a próxima partida.' }; if (p) p.eq = e; }
     if (!p) { p = { uid: uid, eq: e !== undefined ? e : this.naEquipe(0).length <= this.naEquipe(1).length ? 0 : 1 }; this.js.push(p); this.poeNoLugar(p, this.js.length - 1); } p.b = boneco; p.on = true; p.c = null;
-    if (this.times) (this.casa(uid) || this.times[p.eq]).entra(uid, boneco); return { ok: true };
+    if (this.times && this.etapa === 'jogo') (this.casa(uid) || this.times[p.eq]).entra(uid, boneco); return { ok: true };
   };
-  F.sai = function (uid) { var p = this.j(uid); if (!p) return; p.on = false; p.c = null; p.rota = null; if (this.times) this.times.forEach(function (t) { t.sai(uid); }); if (this.etapa !== 'jogo') this.js = this.js.filter(function (x) { return x !== p; }); };
+  F.sai = function (uid) { this.esp = this.esp.filter(function (x) { return x.uid !== uid; }); var p = this.j(uid); if (!p) return; p.on = false; p.c = null; p.rota = null; if (this.times) this.times.forEach(function (t) { t.sai(uid); }); if (this.etapa !== 'jogo') this.js = this.js.filter(function (x) { return x !== p; }); };
   F.poeNoLugar = function (p, i) {
     var L = this.L, cima = L.portao && i % 2 === 0, n = L.portao ? Math.floor(i / 2) : i, x = L.ver[1] + (n % 2 ? 1 : -1) * Math.ceil(n / 2) * 110;
     p.x = x; p.y = cima ? 470 : L.my + 190 + (n > 5 ? 90 : 0); if (L.nasce) { var q = L.nasce[i % L.nasce.length]; p.x = q[0]; p.y = q[1]; } p.espera = null; p.vx = p.vy = 0; p.dir = 'frente'; p.esq = false; p.passo = 0; p.mao = null; p.rota = p.ima = null; p.andou = false; p.alvo = null; p.dica = {}; p.msg = null; p.cai = 0; p.imune = 0; p.faz = 0; p.n = { ent: 0, abriu: 0, ing: 0, tombo: 0, luz: 0, agua: 0, gato: 0, rep: 0 };
@@ -276,7 +280,7 @@
   };
 
   F.ve = function (uid) {                                  // o que cada celular precisa saber
-    var p = this.j(uid), s = this; if (!p) return null; var a = this.ativos(), c = this.times && this.etapa === 'jogo' && this.casa(uid); if (c) { o = c.ve(uid); o.adm = a[0] === p; o.eq = p.eq; return o; }
+    var p = this.j(uid), s = this, E = this.espera(uid); if (E) return { et: 'espera', js: this.ativos().map(function (x) { return x.b; }) }; if (!p) return null; var a = this.ativos(), c = this.times && this.etapa === 'jogo' && this.casa(uid); if (c) { o = c.ve(uid); o.adm = a[0] === p; o.eq = p.eq; return o; }
     var o = { et: this.etapa, md: this.modo, fa: this.L.id, adm: a[0] === p, js: a.map(function (x) { return x.b; }) };
     if (this.L.duelo) { o.eq = p.eq; if (this.etapa !== 'jogo') { o.eqs = a.map(function (x) { return x.eq; }); if (this.times) o.pl = this.times.map(function (t) { return t.din; }); } }
     if (this.etapa !== 'jogo') { o.din = this.din; o.es = this.estrelas(); o.np = this.feitas; return o; }
