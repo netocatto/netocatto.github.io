@@ -61,17 +61,19 @@ u{text-decoration:none}
 .bts .bt{flex:none;width:var(--g);height:var(--g);margin:0;font-size:max(14px,calc(var(--g)*.14))}
 .bt.peg{background:#1b7f4b}.bt.usa{background:#c2410c}
 .bt.nada{background:#cfcbe4;color:#4a4278}.bt.ap{transform:scale(.93);filter:brightness(1.15)}
-/* modo fácil: um botão por lugar */
-.mapa{position:absolute;inset:8px;display:grid;gap:6px;grid-template-columns:repeat(12,minmax(0,1fr));grid-auto-rows:1fr}
-.mapa button{position:relative;border-radius:17px;background:#fff;font-size:15px;line-height:16px;font-weight:600;padding:3px 2px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;overflow:hidden;touch-action:manipulation}
-.mapa i{display:block;width:60px;height:44px;background:url(img/itens.webp?v=6) 0 0/300px 176px;flex:none}
-.mapa button.longe{opacity:.38}
-.mapa button.indo{background:#4b3fe0;color:#fff}
-.mapa button.pulsa{box-shadow:inset 0 0 0 4px #2fb866}
-.mapa button.mal{box-shadow:inset 0 0 0 4px #e0304a}
-.mapa svg{width:42px;height:36px;flex:none}
-.deit .mapa{grid-template-columns:repeat(28,minmax(0,1fr))}.deit .mapa button{font-size:14px;line-height:15px}.deit .mapa i{width:52px;height:38px;background-size:260px 152.500px}.deit .mapa svg{height:32px}
-.deit .mapa.cheio{gap:4px}.deit .mapa.cheio button{font-size:13px;line-height:14px;padding:1px 2px;gap:0;border-radius:13px}.deit .mapa.cheio i{width:36px;height:26.4px;background-size:180px 105.600px}.deit .mapa.cheio svg{height:25px}
+/* modo fácil: o desenho da cozinha, com uma área de toque por lugar */
+#cena{position:absolute;inset:0;width:100%;height:100%}
+.mapa{position:absolute;inset:0}
+.mapa button{position:absolute;border-radius:12px;background:none;touch-action:none}
+.mapa button.longe{background:rgba(35,27,88,.45)}
+.mapa button.pulsa{box-shadow:0 0 0 4px #2fb866,0 0 14px 4px #2fb866}.mapa button.mal{box-shadow:0 0 0 4px #e0304a}
+.mapa button.indo{background:rgba(75,63,224,.28);box-shadow:0 0 0 4px #4b3fe0,0 0 0 7px #fff}
+#eub{position:absolute;left:0;top:0;background-repeat:no-repeat;pointer-events:none;transition:transform .16s linear;filter:drop-shadow(0 0 2px #fff) drop-shadow(0 0 3px #4b3fe0)}
+/* setas */
+.joy.set{background:none;box-shadow:none}.joy.set svg{filter:drop-shadow(0 7px 10px rgba(40,28,120,.4))}
+.joy.set .cx{fill:#2c2366;stroke:#fff;stroke-width:2.500}.joy.set .pt{fill:#b9b2f5}.joy.set .on .cx{fill:#5a4fe6}.joy.set .on .pt{fill:#fff}
+.topo.curto{gap:5px}.topo.curto button{flex-direction:column;gap:0;height:54px;padding:0;font-size:13px;line-height:15px}
+.adm .meu .modo{display:flex;align-items:center;gap:10px}.meu svg{width:34px;height:34px;flex:none;fill:none;stroke:#4b3fe0;color:#4b3fe0;stroke-width:2.600;stroke-linejoin:round}
 #peds.n4{grid-template-columns:repeat(4,minmax(0,1fr))}#peds.n5{grid-template-columns:repeat(5,minmax(0,1fr));gap:4px}
 #peds.n4 b{font-size:13.5px}#peds.n5 b{font-size:11.5px}
 .deit #peds.n4 button,.deit #peds.n5 button,.deit #peds.n4 div,.deit #peds.n5 div{flex-direction:column;gap:0}.deit #peds.n4 em,.deit #peds.n5 em{height:24px;line-height:24px;font-size:16px}

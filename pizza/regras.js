@@ -285,8 +285,9 @@
     if (this.L.duelo) { o.eq = p.eq; if (this.etapa !== 'jogo') { o.eqs = a.map(function (x) { return x.eq; }); if (this.times) o.pl = this.times.map(function (t) { return t.din; }); } }
     if (this.etapa !== 'jogo') { o.din = this.din; o.es = this.estrelas(); o.np = this.feitas; return o; }
     var d = p.dica || {}, g = p.msg || (this.msg && this.msg.k !== 'ruim' || this.msg && /Apagão|goteira|gato|Acabou|iscal|Multa/.test(this.msg.t) ? this.msg : null);
-    o.d = [d.p ? d.p[0] : '', d.u ? d.u[0] : '']; o.r = p.rota ? p.rota.id : p.espera; o.m = p.mao ? desc(p.mao) : ''; o.pd = this.pedidos.map(function (q) { return [q.n, q.ok ? q.s : '']; }); o.g = g ? [g.n, g.t, g.k] : null; o.tl = this.tocando;
+    o.d = [d.p ? d.p[0] : '', d.u ? d.u[0] : '']; o.r = p.rota ? p.rota.id : p.espera; o.m = p.mao ? desc(p.mao) : ''; o.pd = this.pedidos.map(function (q) { return [q.n, q.ok ? q.s : '']; }); o.g = g ? [g.n, g.t, g.k] : null; o.tl = this.tocando; if (p.cai > 0) o.q = 1;
     if (this.modo === 'facil') {
+      o.xy = [Math.round(p.x / 12) * 12, Math.round(p.y / 12) * 12]; if (this.L.portao) o.po = this.portao ? 1 : 0; if (this.portas.length) o.ps = this.portas.map(function (x) { return x ? 1 : 0; });
       o.ms = this.mesas.map(function (m) { return !m ? '' : m.t === 'pizza' ? 'pizza' : m.t === 'bola' ? 'massa' : m.t === 'caixote' ? 'caixote' : m.k; }); o.f = this.fornos.map(function (f) { return !f ? 0 : f.t < ASSA ? 1 : f.t < ASSA + QUEIMA ? 2 : 3; });
       if (this.portao || this.portas.length) o.zo = this.alcance(p); if (this.L.acaba) o.va = Object.keys(this.falta); if (this.L.goteiras) o.gt = this.gots.map(function (x) { return !x ? 0 : !x.balde ? 1 : x.fim ? 3 : 2; }); if (this.L.apagao) o.lz = this.luz.on;
     } return o;
