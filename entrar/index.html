@@ -13,7 +13,7 @@ body{min-height:100vh;min-height:100dvh;padding:24px 20px;color:#231b58;font:400
   background:radial-gradient(circle at 10% 80%,rgba(143,208,255,.95),rgba(143,208,255,0) 45%),radial-gradient(circle at 90% 10%,rgba(255,212,154,.95),rgba(255,212,154,0) 42%),radial-gradient(circle at 95% 90%,rgba(255,169,208,.95),rgba(255,169,208,0) 45%),linear-gradient(120deg,#cfe6ff,#e6dcff 55%,#ffe0ea)}
 form,#esp{width:100%;max-width:400px}[hidden]{display:none!important}#esp{text-align:center}#esp b{display:block;margin-top:14px;font-size:68px;letter-spacing:.08em;color:#4b3fe0}#esp p{margin:22px 0 34px;font-size:20px}#outro{background:rgba(255,255,255,.7);color:#231b58}
 h1{font-size:40px;line-height:1.1;font-weight:700}
-label{display:block;margin:10px 0 22px}
+label{display:block;margin:18px 4px 6px;font-weight:600}.ex{margin-top:8px}#nome{height:72px;font-size:30px;font-weight:600;letter-spacing:0;text-indent:0;text-transform:none}
 input{display:block;width:100%;height:96px;border:3px solid #fff;border-radius:26px;background:rgba(255,255,255,.75);color:inherit;font:700 52px/1 Outfit,system-ui,sans-serif;text-align:center;letter-spacing:.18em;text-indent:.18em;text-transform:uppercase;outline:0;box-shadow:0 12px 28px rgba(70,50,160,.16)}
 input:focus{border-color:#4b3fe0;background:#fff}
 #av{min-height:52px;margin:14px 4px;font-weight:600}#av.ruim{color:#b3132c}
@@ -25,8 +25,11 @@ button:focus-visible{outline:4px solid #231b58;outline-offset:3px}
 <body>
 <form id="f" novalidate>
   <h1>Entrar na sala</h1>
-  <label for="cod">Digite o código que aparece na TV. É o mesmo para todos os jogos.</label>
-  <input id="cod" type="text" maxlength="4" autocomplete="off" autocorrect="off" autocapitalize="characters" spellcheck="false" enterkeyhint="go">
+  <p class="ex">O código é o mesmo para todos os jogos.</p>
+  <label for="cod">Código que aparece na TV</label>
+  <input id="cod" type="text" maxlength="4" autocomplete="off" autocorrect="off" autocapitalize="characters" spellcheck="false" enterkeyhint="next">
+  <label for="nome">Seu nome</label>
+  <input id="nome" type="text" maxlength="14" autocomplete="off" spellcheck="false" enterkeyhint="go">
   <p id="av" role="status"></p>
   <button id="vai" disabled>Entrar</button>
 </form>
@@ -35,35 +38,38 @@ button:focus-visible{outline:4px solid #231b58;outline-offset:3px}
   <p role="status">Esperando o próximo jogo na TV. Deixe esta tela aberta: você entra sozinho.</p>
   <button type="button" id="outro">Digitar outro código</button>
 </div>
-<script src="sessao.js?v=1"></script>
+<script src="sessao.js?v=2"></script>
 <script>
 (function () {
-  var S = window.Sessao, $ = function (i) { return document.getElementById(i); }, cod = $('cod'), vai = $('vai'), par = new URLSearchParams(location.search), banco = null, para = [], vez = 0, veio = par.has('de');
+  var S = window.Sessao, $ = function (i) { return document.getElementById(i); }, cod = $('cod'), nome = $('nome'), vai = $('vai'), par = new URLSearchParams(location.search), banco = null, para = [], vez = 0, veio = par.has('de');
   var limpa = function (t) { return String(t || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 4); };
   function diz(t, ruim) { $('av').textContent = t; $('av').className = ruim ? 'ruim' : ''; }
+  var falta = function () { return limpa(cod.value).length < 4 || !S.limpaNome(nome.value); };
   function solta() { para.forEach(function (p) { p(); }); para = []; }
-  function digita(msg) { solta(); vez++; $('f').hidden = false; $('esp').hidden = true; vai.disabled = limpa(cod.value).length < 4; diz(msg || '', !!msg); cod.focus(); if (msg) cod.select(); try { history.replaceState(null, '', location.pathname + (par.has('aba') ? '?aba=1' : '')); } catch (e) { } }
+  function digita(msg) { solta(); vez++; $('f').hidden = false; $('esp').hidden = true; vai.disabled = falta(); diz(msg || '', !!msg); cod.focus(); if (msg) cod.select(); try { history.replaceState(null, '', location.pathname + (par.has('aba') ? '?aba=1' : '')); } catch (e) { } }
   function espera(c) { $('f').hidden = true; $('esp').hidden = false; $('qual').textContent = c; try { history.replaceState(null, '', '?sala=' + c + (par.has('aba') ? '&aba=1' : '')); } catch (e) { } try { if (navigator.wakeLock) navigator.wakeLock.request('screen').catch(function () { }); } catch (e) { } }
 
   // procura o jogo que está aberto na TV desta sessão; se ela está no menu, espera e entra sozinho quando um jogo abrir
   function entra() {
-    var c = limpa(cod.value), eu; if (c.length < 4) return; eu = ++vez; solta(); vai.disabled = true; diz('Procurando a sala…');
+    var c = limpa(cod.value), eu; if (falta()) { (c.length < 4 ? cod : nome).focus(); return; } S.nome(nome.value); eu = ++vez; solta(); vai.disabled = true; diz('Procurando a sala…');
     banco = banco || S.conecta('../'); var demora = setTimeout(function () { if (eu === vez) diz('A internet está lenta. Ainda procurando…'); }, 7000);
     banco.then(function (db) {
       if (eu !== vez) return; clearTimeout(demora); var achou = false, sabe = false;
-      para.push(S.ouve(db, c, '', function (sala) { if (eu !== vez || achou) return; achou = true; diz('Abrindo ' + S.JOGOS[sala[0]][0] + '…'); $('esp').querySelector('p').textContent = 'Abrindo ' + S.JOGOS[sala[0]][0] + '…'; S.vai(sala); }));
+      para.push(S.ouve(db, c, '', function (sala) { if (eu !== vez || achou) return; achou = true; S.lembra(c); diz('Abrindo ' + S.JOGOS[sala[0]][0] + '…'); $('esp').querySelector('p').textContent = 'Abrindo ' + S.JOGOS[sala[0]][0] + '…'; S.vai(sala); }));
       para.push(db.onValue('salas/' + c + '/host', function (h) {
-        if (eu !== vez || achou) return; if (h) { sabe = true; return espera(c); }
+        if (eu !== vez || achou) return; if (h) { sabe = true; S.lembra(c); return espera(c); }
         if (sabe) return digita('Esse código venceu. Digite o código novo que aparece na TV.');
         setTimeout(function () { if (eu === vez && !achou && !sabe) digita(veio ? 'O código ' + c + ' não vale mais. Digite o que aparece na TV.' : 'Não achei a sala ' + c + '. Confira o código na TV.'); }, 1200);
       }));
     }).catch(function () { clearTimeout(demora); banco = null; if (eu === vez) digita('Sem internet. Confira a conexão e tente de novo.'); });
   }
-  cod.addEventListener('input', function () { veio = false; var c = limpa(cod.value); vez++; solta(); vai.disabled = c.length < 4; diz(''); if (c.length === 4) entra(); });
+  cod.addEventListener('input', function () { veio = false; var c = limpa(cod.value); vez++; solta(); vai.disabled = falta(); diz(''); if (c.length === 4) { if (S.conhece(c)) entra(); else nome.focus(); } });
+  nome.addEventListener('input', function () { vai.disabled = falta(); });
   $('f').addEventListener('submit', function (e) { e.preventDefault(); entra(); });
   $('outro').addEventListener('click', function () { cod.value = ''; digita(); });
   addEventListener('pageshow', function (e) { if (e.persisted) location.reload(); });
-  if (limpa(par.get('sala')).length === 4) { cod.value = limpa(par.get('sala')); entra(); } else cod.focus();
+  nome.value = S.nome();
+  if (limpa(par.get('sala')).length === 4) { cod.value = limpa(par.get('sala')); if (S.conhece(cod.value)) entra(); else { vai.disabled = falta(); nome.focus(); } } else cod.focus();
 })();
 </script>
 </body>

@@ -45,6 +45,12 @@
   // ---- sala
   var rede, quem = {}, tec = {};                           // quem[uid] = contadores do celular
   function pessoa(b) { return EL.filter(function (e) { return e[0] === b; })[0] || EL[0]; }
+  // nome de quem está com cada boneco
+  var NM = {}; function chama(b) { return NM[b] || pessoa(b)[1]; } function nomeH(b) { return chama(b).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  function recebe(uid, b) {
+    var n = window.Sessao.limpaNome(b.nm), i = n.toLowerCase(), d = pessoa(b.b)[0]; if (n && f.ativos().concat(f.esp).some(function (x) { return x.uid !== uid && chama(x.b).toLowerCase() === i; })) return { erro: 'Já tem alguém com o nome ' + n + '. Escolha outro.' };
+    var r = f.entra(uid, d); if (r.ok) NM[d] = n; return r;
+  }
   function rosto(b, t) { var i = EL.indexOf(pessoa(b)); return '<span class="ros"><i style="background-position:' + i / (EL.length - 1) * 100 + '% 0"></i><u>' + t + '</u></span>'; }
   var ESTRELA = function (c) { return '<svg viewBox="0 0 40 40" aria-hidden="true"><path d="M20 3l5 11 12 1.500-9 8 2.500 12L20 29.500 9.500 35.500 12 23.500l-9-8L15 14Z" fill="' + c + '" stroke="' + c + '" stroke-width="3" stroke-linejoin="round"/></svg>'; };
   // QR code no canto, pedido pelo administrador no meio da partida: some sozinho
@@ -56,8 +62,8 @@
     $('est').hidden = !fim || D; $('tit').textContent = jogo ? 'Jogo em pausa' : fim ? (D ? (pl[0] === pl[1] ? 'Empate!' : P.EQ[pl[0] > pl[1] ? 0 : 1][0] + ' venceu!') : 'R$ ' + f.din) : a.length ? (D ? 'Duas equipes: ' + f.L.nome : 'Fase ' + f.L.id + ': ' + f.L.nome) : 'Pizzaria';
     if (fim && !D) { var e = f.estrelas(), M = f.metas(); $('est').innerHTML = [1, 2, 3].map(function (n) { return ESTRELA(n <= e ? '#ffb703' : '#dcd9ea'); }).join(''); }
     $('txt').textContent = jogo ? 'Todos saíram. Aponte a câmera para voltar ao jogo.' : fim && D ? f.times.map(function (t, i) { return P.EQ[i][0] + ': R$ ' + t.din + ', ' + t.feitas + (t.feitas === 1 ? ' pizza' : ' pizzas'); }).join('. ') + '.' : fim ? 'Fase ' + f.L.id + ', ' + f.L.nome + ': ' + f.feitas + (f.feitas === 1 ? ' pizza entregue.' : ' pizzas entregues.') + (e < 3 ? ' A próxima estrela vem com R$ ' + M[e] + '.' : '') : a.length ? f.L.desc + ' Modo ' + MODOS[f.modo].toLowerCase() + '.' : 'Aponte a câmera do celular para o código e escolha seu boneco.';
-    var pr = fim ? f.premios() : [], cara = function (p) { return rosto(p.b, '<b>' + pessoa(p.b)[1] + '</b>' + (p === a[0] ? 'administrador' : '')); };
-    $('gente').innerHTML = pr.length ? pr.map(function (x) { return rosto(x[0], '<b>' + x[1] + '</b>' + pessoa(x[0])[1]); }).join('') : D && a.length ? P.EQ.map(function (q, i) { return '<div class="eq"><h2 style="color:' + q[1] + '">' + q[0] + '</h2>' + (f.naEquipe(i).map(cara).join('') || '<p>Falta gente aqui</p>') + '</div>'; }).join('') : a.map(cara).join('');
+    var pr = fim ? f.premios() : [], cara = function (p) { return rosto(p.b, '<b>' + nomeH(p.b) + '</b>' + (p === a[0] ? 'administrador' : '')); };
+    $('gente').innerHTML = pr.length ? pr.map(function (x) { return rosto(x[0], '<b>' + x[1] + '</b>' + nomeH(x[0])); }).join('') : D && a.length ? P.EQ.map(function (q, i) { return '<div class="eq"><h2 style="color:' + q[1] + '">' + q[0] + '</h2>' + (f.naEquipe(i).map(cara).join('') || '<p>Falta gente aqui</p>') + '</div>'; }).join('') : a.map(cara).join('');
   }
   function sai() { if (rede) rede.fecha().then(function () { location.href = '../'; }); else location.href = '../'; }
   $('menu').onclick = sai; var tMenu = null;
@@ -80,7 +86,7 @@
   if (window.Rede) {
     rede = window.Rede.TV({
       sala: function (cod) { var u = new URL('celular.html', location.href); u.search = '?sala=' + cod; var q = window.qrcode(0, 'M'); q.addData(u.href); q.make(); $('qr').innerHTML = q.createSvgTag({ cellSize: 4, margin: 0, scalable: true }); $('cod').textContent = cod.slice(1); var ent = new URL('../entrar', location.href).href.replace(/^https?:\/\//, ''), q2 = window.qrcode(0, 'L'); q2.addData(u.href); q2.make(); $('canto').innerHTML = q2.createSvgTag({ cellSize: 4, margin: 0, scalable: true }) + '<b>' + cod.slice(1) + '</b><span>' + ent + '</span>'; $('url').textContent = 'Ou abra ' + ent + ' e digite o código'; sala(); },
-      entra: function (uid, b) { var r = f.entra(uid, pessoa(b.b)[0]); if (r.ok) { var c = b.c || [0, 0, 0]; if (!quem[uid] || quem[uid].ss !== b.ss) quem[uid] = { ss: b.ss, a: c[0], cm: c[1], dn: c[2] }; foto('b_' + pessoa(b.b)[0]); ordena(uid); if (r.esp) (f.times || [f]).forEach(function (t) { t.diz(pessoa(b.b)[1] + ' entra na próxima partida', 'pedido'); }); sala(); } return r; },
+      entra: function (uid, b) { var r = recebe(uid, b); if (r.ok) { var c = b.c || [0, 0, 0]; if (!quem[uid] || quem[uid].ss !== b.ss) quem[uid] = { ss: b.ss, a: c[0], cm: c[1], dn: c[2] }; foto('b_' + pessoa(b.b)[0]); ordena(uid); if (r.esp) (f.times || [f]).forEach(function (t) { t.diz(chama(b.b) + ' entra na próxima partida', 'pedido'); }); sala(); } return r; },
       saiu: function (uid) { f.sai(uid); delete quem[uid]; libera(); sala(); }, estado: estado
     });
     rede.abre().catch(function (e) { $('txt').textContent = e.message || 'Não consegui abrir a sala.'; });
@@ -106,9 +112,12 @@
   function oval(x, y, a, b, c) { cx.fillStyle = c; cx.beginPath(); cx.ellipse(x, y, a, b, 0, 0, 7); cx.fill(); }
   function cantos(x, y, w, h, r) { cx.beginPath(); cx.moveTo(x + r, y); cx.arcTo(x + w, y, x + w, y + h, r); cx.arcTo(x + w, y + h, x, y + h, r); cx.arcTo(x, y + h, x, y, r); cx.arcTo(x, y, x + w, y, r); cx.closePath(); }
   function anel(x, y, p, cor) { cx.lineWidth = 11; cx.strokeStyle = '#ffffff'; cx.beginPath(); cx.arc(x, y, 26, 0, 7); cx.stroke(); cx.strokeStyle = cor; cx.beginPath(); cx.arc(x, y, 26, -1.571, -1.571 + 6.283 * p); cx.stroke(); }
+  // só o primeiro nome cabe embaixo do boneco; se dois começam igual, vai o nome todo
+  function curto(b) { var n = NM[b], g = function (x) { var w = x.split(' '); return w[0].length < 3 && w[1] ? w[0] + ' ' + w[1] : w[0]; }; if (!n) return ''; var c = g(n); return f.ativos().some(function (x) { return x.b !== b && NM[x.b] && g(NM[x.b]) === c; }) ? n : c; }
+  function plaquinha(p) { var n = curto(p.b); if (!n) return; cx.font = '600 23px Outfit'; var w = cx.measureText(n).width + 24; cx.fillStyle = 'rgba(29,22,56,.82)'; cantos(p.x - w / 2, p.y + 13, w, 31, 15.5); cx.fill(); cx.fillStyle = '#fff'; cx.textAlign = 'center'; cx.fillText(n, p.x, p.y + 36); }
   function gente(p) {
     var i = tem('b_' + p.b), cor = pessoa(p.b)[2]; if (!i) foto('b_' + p.b);
-    oval(p.x, p.y, 42, 12, 'rgba(27,18,64,.2)'); cx.lineWidth = 6; cx.strokeStyle = cor; cx.beginPath(); cx.ellipse(p.x, p.y, 42, 11, 0, 0, 7); cx.stroke(); if (!i) return;
+    oval(p.x, p.y, 42, 12, 'rgba(27,18,64,.2)'); cx.lineWidth = 6; cx.strokeStyle = cor; cx.beginPath(); cx.ellipse(p.x, p.y, 42, 11, 0, 0, 7); cx.stroke(); plaquinha(p); if (!i) return;
     if (p.cai > 0) { var a = Math.min(1, (1.1 - p.cai) * 6) * 1.45 * (p.cai < .25 ? p.cai * 4 : 1); cx.save(); cx.translate(p.x, p.y - 8); cx.rotate(p.ex < 0 ? a : -a); cx.drawImage(i, 0, 0, 160, 190, -80, -171, 160, 190); cx.restore(); for (var k = 0; k < 3; k++) { var g = p.cai * 7 + k * 2.1; oval(p.x + Math.cos(g) * 46, p.y - 92 + Math.sin(g) * 12, 8, 8, '#ffd43b'); } if (p.mao) coisa(p.mao, p.x, p.y - 100 - Math.sin(Math.min(1, p.cai) * 3.1) * 40, .6); return; }
     var lin = p.dir === 'frente' ? 0 : p.dir === 'lado' ? 1 : 2, col = (p.mao ? 3 : 0) + (p.passo ? [1, 0, 2, 0][Math.floor(p.passo) % 4] : 0), cos = lin === 2;
     if (p.mao && cos) coisa(p.mao, p.x, p.y - 62, .62);
@@ -197,7 +206,7 @@
     f.ativos().forEach(function (p) { var k = f.casa(p.uid); p = k && k.j(p.uid) || p; if (p.uid === 'teclado') p.c = { x: (tec.ArrowRight ? 1 : 0) - (tec.ArrowLeft ? 1 : 0), y: (tec.ArrowDown ? 1 : 0) - (tec.ArrowUp ? 1 : 0), u: tec.x ? 1 : 0 }; else if (rede && rede.parado(p.uid)) p.c = null; });
     var antes = f.etapa; f.anda(dt); musica(); if (antes === 'jogo' && f.etapa === 'fim' && f.L.duelo) sala(); else if (antes === 'jogo' && f.etapa === 'fim') { var v = rec[f.L.id] || [0, 0]; rec[f.L.id] = [Math.max(v[0], f.estrelas()), Math.max(v[1], f.din)]; try { localStorage.setItem('pz_rec', JSON.stringify(rec)); } catch (e) { } sala(); }
     libera(); desenha(t); if (++n % 4 === 0) textos();
-    if (rede) f.ativos().concat(f.esp).forEach(function (p) { var v = f.ve(p.uid); v.qr = qrT ? 1 : 0; if (f.etapa !== 'jogo') { v.rec = rec; v.mu = MUS.on ? 1 : 0; } rede.envia(p.uid, v, quem[p.uid] ? quem[p.uid].pg : 0); });
+    if (rede) f.ativos().concat(f.esp).forEach(function (p) { var v = f.ve(p.uid); v.qr = qrT ? 1 : 0; if (f.etapa !== 'jogo') v.nm = NM; if (f.etapa !== 'jogo') { v.rec = rec; v.mu = MUS.on ? 1 : 0; } rede.envia(p.uid, v, quem[p.uid] ? quem[p.uid].pg : 0); });
   }
   requestAnimationFrame(quadro);
 })();

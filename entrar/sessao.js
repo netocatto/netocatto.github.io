@@ -71,8 +71,16 @@
     });
   };
   // quem já entrou com nome nesta sessão não precisa digitar de novo no jogo seguinte
-  S.lembra = function (sala) { if (!aba) grava('ses_cel', S.curto(sala)); };
-  S.conhece = function (sala) { return !aba && le('ses_cel') === S.curto(sala); };
+  var MEM = function () { return aba ? sessionStorage : localStorage; };       // ?aba=1 é outra pessoa no mesmo navegador
+  function pega(m, k) { try { return m().getItem(k); } catch (e) { return null; } }
+  S.lembra = function (sala) { try { MEM().setItem('ses_cel', S.curto(sala)); } catch (e) { } };
+  S.conhece = function (sala) { return pega(MEM, 'ses_cel') === S.curto(sala) && !!S.nome(); };
+  S.limpaNome = function (t) { return String(t || '').replace(/\s+/g, ' ').trim().slice(0, 14); };
+  // um nome só para todos os jogos (os nomes guardados antes desta versão também valem)
+  S.nome = function (n) {
+    if (n === undefined) { var L = function () { return localStorage; }; return S.limpaNome(pega(MEM, 'ses_nome') || pega(L, 'ses_nome') || pega(L, 'qm_nome') || pega(L, 'da_name')); }
+    try { MEM().setItem('ses_nome', S.limpaNome(n)); } catch (e) { }
+  };
 
   // ---------------------------------------------------------------- banco, para o menu e a página de entrar
   function carrega(src) { return new Promise(function (ok, nao) { var s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = nao; document.head.appendChild(s); }); }

@@ -64,9 +64,9 @@
 
   // ---- celular: f = { view(obj), rede(texto, modo), fora(msg) }
   function Celular(f) {
-    var C = { modo: 'internet', ms: 0 }, db, cod, pc = null, dc = null, unsub = [], q = 0, ss = Math.random().toString(36).slice(2, 8), st = {}, ult = '', tEnv = 0, ping = 0, tPing = {}, criado = null, req = null, dentro = false, agenda = null, tent = 0, tRec = 0;
+    var nm = '', C = { modo: 'internet', ms: 0 }, db, cod, pc = null, dc = null, unsub = [], q = 0, ss = Math.random().toString(36).slice(2, 8), st = {}, ult = '', tEnv = 0, ping = 0, tPing = {}, criado = null, req = null, dentro = false, agenda = null, tent = 0, tRec = 0;
     function pede(tipo, b) { b.jogo = 'pizza'; var m = { uid: db.uid, tipo: tipo, corpo: JSON.stringify(b) }; if (tipo === 'join') m.req = req; return db.push('salas/' + cod + '/inbox', m).catch(function () { f.rede('Sem internet'); }); }
-    function chama() { req = Math.random().toString(36).slice(2, 10); tRec = performance.now(); return pede('join', { a: 'entra', b: st.b, ss: ss, c: [st.a || 0, st.cm ? st.cm[0] : 0, st.d ? st.d[0] : 0] }); }
+    function chama() { req = Math.random().toString(36).slice(2, 10); tRec = performance.now(); return pede('join', { a: 'entra', b: st.b, nm: nm, ss: ss, c: [st.a || 0, st.cm ? st.cm[0] : 0, st.d ? st.d[0] : 0] }); }
     function liga() {
       if (!G.RTCPeerConnection) return; if (pc) { try { pc.close(); } catch (e) { } } var c = pc = new RTCPeerConnection(GELO), d = c.createDataChannel('c', { ordered: false, maxRetransmits: 0 });
       d.onopen = function () { if (c !== pc) return; dc = d; C.modo = 'direto'; tent = 0; ult = ''; manda(true); }; d.onmessage = function (m) { recebe(le(m.data)); };
@@ -83,7 +83,8 @@
     }
     C.poe = function (o) { for (var k in o) st[k] = o[k]; manda(); };
     var liga0 = null; C.banco = function () { return liga0 = liga0 || banco().then(function (x) { return db = x; }, function (e) { liga0 = null; throw e; }); };
-    C.entra = function (c, b) {
+    C.entra = function (c, b, nome) {
+      nm = nome || nm;
       return C.banco().then(function (x) { db = x; return db.get('salas/' + c + '/host').catch(function () { return null; }); }).then(function (h) {
         if (!h || h.online === false) throw new Error('Sala ' + c.slice(1) + ' não encontrada. Confira o código na TV.');
         cod = c; unsub.forEach(function (u) { u(); }); unsub = []; st.b = b; criado = h.criado; var primeiro = true;
