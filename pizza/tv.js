@@ -76,13 +76,12 @@
     }
   }
   // se a TV recarregar, os celulares voltam em qualquer ordem: a lista guardada devolve o administrador de antes
-  var ordem = { c: '', u: [] }; try { ordem = JSON.parse(localStorage.getItem('pz_ordem')) || ordem; } catch (e) { }
-  function ordena(uid) { var c = $('cod').textContent; if (ordem.c !== c) ordem = { c: c, u: [] }; if (ordem.u.indexOf(uid) < 0) ordem.u.push(uid); if (f.etapa !== 'jogo') f.js.sort(function (a, b) { return ordem.u.indexOf(a.uid) - ordem.u.indexOf(b.uid); }); try { localStorage.setItem('pz_ordem', JSON.stringify(ordem)); } catch (e) { } }
+  function ordena(uid) { var O = window.Sessao.ordem; O(uid); if (f.etapa !== 'jogo') f.js.sort(function (a, b) { return O(a.uid) - O(b.uid); }); }      // quem chegou primeiro na sessão é o administrador, em todos os jogos
   if (window.Rede) {
     rede = window.Rede.TV({
-      sala: function (cod) { var u = new URL('celular.html', location.href); u.search = '?sala=' + cod; var q = window.qrcode(0, 'M'); q.addData(u.href); q.make(); $('qr').innerHTML = q.createSvgTag({ cellSize: 4, margin: 0, scalable: true }); $('cod').textContent = cod; var ent = new URL('../entrar', location.href).href.replace(/^https?:\/\//, ''), q2 = window.qrcode(0, 'L'); q2.addData(u.href); q2.make(); $('canto').innerHTML = q2.createSvgTag({ cellSize: 4, margin: 0, scalable: true }) + '<b>' + cod + '</b><span>' + ent + '</span>'; $('url').textContent = 'Ou abra ' + ent + ' e digite o código'; sala(); },
+      sala: function (cod) { var u = new URL('celular.html', location.href); u.search = '?sala=' + cod; var q = window.qrcode(0, 'M'); q.addData(u.href); q.make(); $('qr').innerHTML = q.createSvgTag({ cellSize: 4, margin: 0, scalable: true }); $('cod').textContent = cod.slice(1); var ent = new URL('../entrar', location.href).href.replace(/^https?:\/\//, ''), q2 = window.qrcode(0, 'L'); q2.addData(u.href); q2.make(); $('canto').innerHTML = q2.createSvgTag({ cellSize: 4, margin: 0, scalable: true }) + '<b>' + cod.slice(1) + '</b><span>' + ent + '</span>'; $('url').textContent = 'Ou abra ' + ent + ' e digite o código'; sala(); },
       entra: function (uid, b) { var r = f.entra(uid, pessoa(b.b)[0]); if (r.ok) { var c = b.c || [0, 0, 0]; if (!quem[uid] || quem[uid].ss !== b.ss) quem[uid] = { ss: b.ss, a: c[0], cm: c[1], dn: c[2] }; foto('b_' + pessoa(b.b)[0]); ordena(uid); if (r.esp) (f.times || [f]).forEach(function (t) { t.diz(pessoa(b.b)[1] + ' entra na próxima partida', 'pedido'); }); sala(); } return r; },
-      saiu: function (uid) { f.sai(uid); ordem.u = ordem.u.filter(function (x) { return x !== uid; }); delete quem[uid]; libera(); sala(); }, estado: estado
+      saiu: function (uid) { f.sai(uid); delete quem[uid]; libera(); sala(); }, estado: estado
     });
     rede.abre().catch(function (e) { $('txt').textContent = e.message || 'Não consegui abrir a sala.'; });
   }

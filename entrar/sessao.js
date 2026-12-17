@@ -1,0 +1,91 @@
+// Código único da sessão: a TV usa o mesmo código em todos os jogos e os celulares seguem a TV de um jogo para o outro.
+// No banco, cada jogo abre a sala LETRA+CÓDIGO (ex.: PKT7M é a Pizzaria da sessão KT7M). A sala só com o código (KT7M) marca que a sessão existe.
+(function (G) {
+  var JOGOS = {                                            // letra: nome e endereço no celular
+    D: ['Desenha Aí!', '../desenha-ai/?sala='], T: ['Telefone sem fio', '../desenha-ai/?jogo=telefone&sala='], B: ['Jogo das Bandeiras', '../desenha-ai/?jogo=bandeiras&sala='],
+    M: ['Qual é a música?', '../qual-e-a-musica-tv/?sala='], P: ['Pizzaria', '../pizza/celular.html?sala='], E: ['Escape', '../escape/celular.html?sala=']
+  };
+  var RENOVA = 2 * 3600e3, VELHA = 12 * 3600e3, S = { JOGOS: JOGOS }, atual = null, saindo = false;
+  function le(k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } }
+  function grava(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { } }
+  function host(c) { return 'salas/' + c + '/host'; }
+
+  // ---------------------------------------------------------------- TV
+  function nova(tira) {                                    // tira = códigos antigos que ainda precisam sair do banco
+    var A = 'ABCDEFGHJKMNPQRTUVWXYZ', r = function (x) { return x[Math.floor(Math.random() * x.length)]; };
+    atual = { cod: r(A) + r(A) + r(A) + r('23456789'), em: Date.now(), ord: [], tira: tira || [] }; grava('ses_tv', atual); return atual;
+  }
+  function tv(limite) {
+    var s = le('ses_tv') || atual; if (!s || !/^[A-Z]{3}[2-9]$/.test(s.cod) || !s.ord) return nova();
+    var idade = Date.now() - s.em; if (idade > limite || idade < -60000) return nova((s.tira || []).concat(s.cod).slice(-6)); return atual = s;
+  }
+  // no menu, o código vale 2 horas. Dentro de um jogo ele nunca muda (só descarta o de outro dia).
+  S.menu = function () { return tv(RENOVA).cod; };
+  S.tv = function () { return tv(VELHA).cod; };
+  // ordem de chegada na sessão: quem chegou antes é o administrador em todos os jogos
+  S.ordem = function (uid) { var s = tv(VELHA), i = s.ord.indexOf(uid); if (i < 0) { i = s.ord.push(uid) - 1; grava('ses_tv', s); } return i; };
+  function apaga(db, sala) { return Promise.resolve(db.get(host(sala))).then(function (h) { if (h && h.uid === db.uid) return db.remove('salas/' + sala); }).catch(function () { }); }
+  // a TV só tem um jogo aberto por vez: apaga as salas dos outros, que podem ter sobrado se a página foi fechada de repente
+  S.limpa = function (db, menos) { var c = atual.cod; return Promise.all(Object.keys(JOGOS).filter(function (l) { return l !== menos; }).map(function (l) { return apaga(db, l + c); })); };
+  // marca a sessão no banco e apaga as antigas desta TV
+  S.marca = function (db) {
+    var s = atual; s.tira.forEach(function (c) { [''].concat(Object.keys(JOGOS)).forEach(function (l) { apaga(db, l + c); }); });
+    if (s.tira.length) { s.tira = []; grava('ses_tv', s); }
+    return Promise.resolve(db.get(host(s.cod))).catch(function () { return null; }).then(function (h) {
+      if (h && h.uid !== db.uid) { nova(); return S.marca(db); }                                   // outra casa já usa esse código
+      return h ? s.cod : Promise.resolve(db.set(host(s.cod), { uid: db.uid, criado: db.TS, online: true })).then(function () { return s.cod; });
+    });
+  };
+  // abre a sala de um jogo e devolve o código inteiro (letra + sessão). limpa = joga fora o que sobrou de uma sala anterior
+  S.abre = function (db, letra, limpa) {
+    S.tv(); return S.marca(db).then(function (c) {
+      S.limpa(db, letra); var sala = letra + c, dados = { uid: db.uid, criado: db.TS, online: true };
+      return (limpa ? Promise.resolve(db.remove('salas/' + sala)).catch(function () { }) : Promise.resolve()).then(function () { return db.set(host(sala), dados); }).then(function () {
+        // a despedida da página anterior pode chegar atrasada e marcar a sala nova como fechada: corrige
+        db.onValue(host(sala), function (h) { if (saindo) return; if (!h) Promise.resolve(db.set(host(sala), dados)).catch(function () { }); else if (h.online === false) Promise.resolve(db.update(host(sala), { online: true })).catch(function () { }); });
+        return sala;
+      });
+    });
+  };
+  S.fecha = function () { saindo = true; };
+  if (G.addEventListener) { addEventListener('pagehide', function () { saindo = true; }); }
+
+  // ---------------------------------------------------------------- celular
+  var par = new URLSearchParams(G.location ? location.search : ''), aba = par.has('aba') ? '&aba=1' : '', foi = false;
+  S.curto = function (sala) { return String(sala || '').slice(-4); };
+  function vai(u) { if (foi) return; foi = true; location.replace(u); }
+  S.vai = function (sala) { vai(JOGOS[sala[0]][1] + sala + aba); };
+  S.entrar = function (cod) { vai('../entrar/?sala=' + S.curto(cod) + aba); };
+  // avisa quando algum jogo da sessão abre na TV; fora = letra que não interessa. Devolve uma função que para de ouvir
+  S.ouve = function (db, cod, fora, cb) {
+    var para = Object.keys(JOGOS).filter(function (l) { return l !== fora; }).map(function (l) { return db.onValue(host(l + cod), function (h) { if (h && h.online !== false) cb(l + cod, h); }); });
+    return function () { para.forEach(function (p) { p(); }); };
+  };
+  // dentro de um jogo: quando a TV fecha este e abre outro, o celular vai junto
+  S.segue = function (db, sala) {
+    if (!JOGOS[sala[0]] || sala.length !== 5) return; var cod = S.curto(sala), para = null, t = 0, h = null;
+    db.onValue(host(sala), function (x) {
+      h = x; clearTimeout(t); if (x && x.online !== false) { if (para) para(); para = null; return; }
+      if (!para) para = S.ouve(db, cod, sala[0], function (nova) { if (!h || h.online === false) S.vai(nova); });
+      if (!x) t = setTimeout(function () { vai('../entrar/?de=jogo&sala=' + cod + aba); }, 1500);
+    });
+  };
+  // quem já entrou com nome nesta sessão não precisa digitar de novo no jogo seguinte
+  S.lembra = function (sala) { if (!aba) grava('ses_cel', S.curto(sala)); };
+  S.conhece = function (sala) { return !aba && le('ses_cel') === S.curto(sala); };
+
+  // ---------------------------------------------------------------- banco, para o menu e a página de entrar
+  function carrega(src) { return new Promise(function (ok, nao) { var s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = nao; document.head.appendChild(s); }); }
+  S.conecta = function (raiz) {
+    if (G.__bancoTeste) return G.__bancoTeste(); var F = 'https://www.gstatic.com/firebasejs/10.12.2/firebase-';
+    return carrega(F + 'app-compat.js').then(function () { return Promise.all([carrega(F + 'auth-compat.js'), carrega(F + 'database-compat.js'), carrega(raiz + 'pizza/firebase-config.js')]); }).then(function () {
+      var fb = G.firebase, app = fb.initializeApp(G.FIREBASE_CONFIG, aba ? 'aba' : '[DEFAULT]'), auth = fb.auth(app), P = fb.auth.Auth.Persistence;
+      return auth.setPersistence(aba ? P.SESSION : P.LOCAL).catch(function () { }).then(function () { return new Promise(function (r) { var u = auth.onAuthStateChanged(function (x) { u(); r(x); }); }); }).then(function (u) { return u || auth.signInAnonymously().then(function (c) { return c.user; }); }).then(function (u) {
+        var ref = function (p) { return fb.database(app).ref(p); };
+        return { uid: u.uid, TS: fb.database.ServerValue.TIMESTAMP, set: function (p, v) { return ref(p).set(v); }, update: function (p, v) { return ref(p).update(v); }, remove: function (p) { return ref(p).remove(); }, get: function (p) { return ref(p).get().then(function (s) { return s.val(); }); },
+          onValue: function (p, cb) { var r = ref(p), h = r.on('value', function (s) { cb(s.val()); }, function () { }); return function () { r.off('value', h); }; } };
+      });
+    });
+  };
+  G.Sessao = S;
+})(window);

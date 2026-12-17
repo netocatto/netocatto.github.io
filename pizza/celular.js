@@ -4,18 +4,18 @@
   var $ = function (i) { return document.getElementById(i); }, app = $('app'), par = new URLSearchParams(location.search), EL = window.ELENCO;
   var mem = function (k, v) { try { if (v === undefined) return localStorage.getItem('pz_' + k); localStorage.setItem('pz_' + k, v); } catch (e) { } return null; };
   var vibra = function (p) { try { if (navigator.vibrate) navigator.vibrate(p); } catch (e) { } }, esc = function (s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
-  var boneco = mem('boneco') || 'bigode', cod = (par.get('sala') || '').toUpperCase(), st = { a: 0, cm: 0, dn: 0 }, v = {}, tela = '', gira = false, inv = mem('inv') === '1', msgN = 0, tmsg = 0, dentro = false, solta = null;
+  var outro = null; try { outro = localStorage.getItem('es_boneco'); } catch (e) { } var boneco = mem('boneco') || outro || 'bigode', cod = (par.get('sala') || '').toUpperCase(), st = { a: 0, cm: 0, dn: 0 }, v = {}, tela = '', gira = false, inv = mem('inv') === '1', msgN = 0, tmsg = 0, dentro = false, solta = null;
   if (!EL.some(function (e) { return e[0] === boneco; })) boneco = 'bigode';
   var C = window.Rede.Celular({ view: function (x) { v = x; mostra(); }, rede: function (t) { aviso(t, 'ruim', !t); }, fora: function (m) { dentro = false; escolha(m); } });
-  window.__cel = C;
+  window.__cel = C; if (cod.length === 5) C.banco().then(function (db) { window.Sessao.segue(db, cod); }, function () { });
 
   function escolha(erro, oc) {
     tela = '';
-    app.innerHTML = '<form class="esc" id="f"><h1>Escolha seu boneco</h1><div' + (cod.length === 4 && (!erro || oc) ? ' hidden' : '') + '><label for="cod">Código que aparece na TV</label><input id="cod" maxlength="4" autocomplete="off" autocapitalize="characters" value="' + esc(cod) + '"></div><p class="erro" role="alert" id="er">' + esc(erro || '') + '</p><div class="bon">' +
-      EL.map(function (e, i) { return '<button type="button" data-b="' + e[0] + '" aria-pressed="' + (e[0] === boneco) + '"' + (oc && oc.indexOf(e[0]) >= 0 ? ' disabled' : '') + '><i style="background-position:-' + i * 72 + 'px 0"></i>' + e[1].replace(' Carmela', '') + '</button>'; }).join('') + '</div><button class="vai">Entrar</button><a class="outra" href="../entrar/">Tenho o código de outro jogo</a></form>';
+    app.innerHTML = '<form class="esc" id="f"><h1>Escolha seu boneco</h1><div' + (cod.length === 5 && (!erro || oc) ? ' hidden' : '') + '><label for="cod">Código que aparece na TV</label><input id="cod" maxlength="4" autocomplete="off" autocapitalize="characters" value="' + esc(cod.slice(-4)) + '"></div><p class="erro" role="alert" id="er">' + esc(erro || '') + '</p><div class="bon">' +
+      EL.map(function (e, i) { return '<button type="button" data-b="' + e[0] + '" aria-pressed="' + (e[0] === boneco) + '"' + (oc && oc.indexOf(e[0]) >= 0 ? ' disabled' : '') + '><i style="background-position:-' + i * 72 + 'px 0"></i>' + e[1].replace(' Carmela', '') + '</button>'; }).join('') + '</div><button class="vai">Entrar</button><a class="outra" href="../entrar/">Digitar outro código</a></form>';
     app.querySelector('.bon').onclick = function (e) { var b = e.target.closest('[data-b]'); if (!b) return; boneco = b.dataset.b; mem('boneco', boneco); [].forEach.call(app.querySelectorAll('[data-b]'), function (x) { x.setAttribute('aria-pressed', x === b); }); };
     $('f').onsubmit = function (e) {
-      e.preventDefault(); cod = $('cod').value.toUpperCase().replace(/[^A-Z0-9]/g, ''); if (cod.length !== 4) { $('er').textContent = 'Digite o código de 4 letras que aparece na TV.'; return; }
+      e.preventDefault(); var dig = $('cod').value.toUpperCase().replace(/[^A-Z0-9]/g, ''); if (cod.length !== 5 || dig !== cod.slice(1)) { if (dig.length === 4) return window.Sessao.entrar(dig); $('er').textContent = 'Digite o código de 4 letras que aparece na TV.'; return; }
       var b = app.querySelector('.vai'); b.disabled = true; b.textContent = 'Entrando…'; $('er').textContent = ''; trava();
       C.entra(cod, boneco).then(function () { dentro = true; try { history.replaceState(null, '', '?sala=' + cod + (par.has('aba') ? '&aba=1' : '')); } catch (x) { } C.poe({ a: 0, cm: [0], d: [0, ''], x: 0, y: 0, u: 0 }); st = { a: 0, cm: 0, dn: 0 }; v = {}; tela = ''; app.innerHTML = '<p class="adm">Entrando…</p>';  }, function (x) { if (x.oc && x.oc.indexOf(boneco) >= 0) boneco = (EL.filter(function (e) { return x.oc.indexOf(e[0]) < 0; })[0] || EL[0])[0]; escolha(x.message, x.oc); });
     };

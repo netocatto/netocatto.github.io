@@ -6,12 +6,12 @@
 <meta name="theme-color" content="#d9e2ff">
 <title>Entrar na sala</title>
 <style>
-/* Mesma cara do menu de jogos. A primeira letra do código diz qual é o jogo. */
+/* Mesma cara do menu de jogos. O código é o mesmo em todos os jogos da sessão. */
 @font-face{font-family:Outfit;src:url(../fonts/outfit.woff2) format("woff2");font-weight:100 900;font-display:block}
 *{box-sizing:border-box;margin:0}
 body{min-height:100vh;min-height:100dvh;padding:24px 20px;color:#231b58;font:400 18px/1.4 Outfit,system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;
   background:radial-gradient(circle at 10% 80%,rgba(143,208,255,.95),rgba(143,208,255,0) 45%),radial-gradient(circle at 90% 10%,rgba(255,212,154,.95),rgba(255,212,154,0) 42%),radial-gradient(circle at 95% 90%,rgba(255,169,208,.95),rgba(255,169,208,0) 45%),linear-gradient(120deg,#cfe6ff,#e6dcff 55%,#ffe0ea)}
-form{width:100%;max-width:400px}
+form,#esp{width:100%;max-width:400px}[hidden]{display:none!important}#esp{text-align:center}#esp b{display:block;margin-top:14px;font-size:68px;letter-spacing:.08em;color:#4b3fe0}#esp p{margin:22px 0 34px;font-size:20px}#outro{background:rgba(255,255,255,.7);color:#231b58}
 h1{font-size:40px;line-height:1.1;font-weight:700}
 label{display:block;margin:10px 0 22px}
 input{display:block;width:100%;height:96px;border:3px solid #fff;border-radius:26px;background:rgba(255,255,255,.75);color:inherit;font:700 52px/1 Outfit,system-ui,sans-serif;text-align:center;letter-spacing:.18em;text-indent:.18em;text-transform:uppercase;outline:0;box-shadow:0 12px 28px rgba(70,50,160,.16)}
@@ -25,51 +25,45 @@ button:focus-visible{outline:4px solid #231b58;outline-offset:3px}
 <body>
 <form id="f" novalidate>
   <h1>Entrar na sala</h1>
-  <label for="cod">Digite o código de 4 letras que aparece na TV. Serve para todos os jogos.</label>
+  <label for="cod">Digite o código que aparece na TV. É o mesmo para todos os jogos.</label>
   <input id="cod" type="text" maxlength="4" autocomplete="off" autocorrect="off" autocapitalize="characters" spellcheck="false" enterkeyhint="go">
   <p id="av" role="status"></p>
   <button id="vai" disabled>Entrar</button>
 </form>
+<div id="esp" hidden>
+  <h1>Você está na sala <b id="qual"></b></h1>
+  <p role="status">Esperando o próximo jogo na TV. Deixe esta tela aberta: você entra sozinho.</p>
+  <button type="button" id="outro">Digitar outro código</button>
+</div>
+<script src="sessao.js?v=1"></script>
 <script>
 (function () {
-  var JOGOS = {                                            // primeira letra do código: nome e endereço do jogo
-    D: ['Desenha Aí!', '../desenha-ai/?sala='], T: ['Telefone sem fio', '../desenha-ai/?jogo=telefone&sala='], B: ['Jogo das Bandeiras', '../desenha-ai/?jogo=bandeiras&sala='],
-    M: ['Qual é a música?', '../qual-e-a-musica-tv/?sala='], P: ['Pizzaria', '../pizza/celular.html?sala='], E: ['Escape', '../escape/celular.html?sala=']
-  };
-  var $ = function (i) { return document.getElementById(i); }, cod = $('cod'), vai = $('vai'), indo = false, par = new URLSearchParams(location.search);
-  var limpa = function () { return cod.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 4); };
+  var S = window.Sessao, $ = function (i) { return document.getElementById(i); }, cod = $('cod'), vai = $('vai'), par = new URLSearchParams(location.search), banco = null, para = [], vez = 0, veio = par.has('de');
+  var limpa = function (t) { return String(t || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 4); };
   function diz(t, ruim) { $('av').textContent = t; $('av').className = ruim ? 'ruim' : ''; }
+  function solta() { para.forEach(function (p) { p(); }); para = []; }
+  function digita(msg) { solta(); vez++; $('f').hidden = false; $('esp').hidden = true; vai.disabled = limpa(cod.value).length < 4; diz(msg || '', !!msg); cod.focus(); if (msg) cod.select(); try { history.replaceState(null, '', location.pathname + (par.has('aba') ? '?aba=1' : '')); } catch (e) { } }
+  function espera(c) { $('f').hidden = true; $('esp').hidden = false; $('qual').textContent = c; try { history.replaceState(null, '', '?sala=' + c + (par.has('aba') ? '&aba=1' : '')); } catch (e) { } try { if (navigator.wakeLock) navigator.wakeLock.request('screen').catch(function () { }); } catch (e) { } }
 
-  // ---- confere na internet se a sala existe, para um código digitado errado ser avisado aqui mesmo
-  function carrega(src) { return new Promise(function (ok, nao) { var s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = nao; document.head.appendChild(s); }); }
-  var G = 'https://www.gstatic.com/firebasejs/10.12.2/firebase-', banco = null;
-  function conecta() {
-    if (window.__bancoTeste) return window.__bancoTeste().then(function (b) { return b.get; });
-    return (window.firebase ? Promise.resolve() : carrega(G + 'app-compat.js')).then(function () { return Promise.all([carrega(G + 'auth-compat.js'), carrega(G + 'database-compat.js'), carrega('../pizza/firebase-config.js')]); }).then(function () {
-      var fb = window.firebase, app = fb.apps[0] || fb.initializeApp(window.FIREBASE_CONFIG), auth = fb.auth(app);
-      return new Promise(function (r) { var u = auth.onAuthStateChanged(function (x) { u(); r(x); }); }).then(function (u) { return u || auth.signInAnonymously(); }).then(function () { return function (p) { return fb.database(app).ref(p).get().then(function (s) { return s.val(); }); }; });
-    });
-  }
-  function existe(c) {                                     // true, false ou null (não deu para saber: segue mesmo assim, o jogo confere de novo)
-    banco = banco || conecta();
-    return Promise.race([banco.then(function (get) { return get('salas/' + c + '/host'); }).then(function (h) { return !!h; }), new Promise(function (r) { setTimeout(function () { r(null); }, 6000); })]).catch(function () { banco = null; return null; });
-  }
-
+  // procura o jogo que está aberto na TV desta sessão; se ela está no menu, espera e entra sozinho quando um jogo abrir
   function entra() {
-    var c = limpa(), J; if (indo || c.length < 4) return; if (c[0] === '8') c = 'B' + c.slice(1); J = JOGOS[c[0]];   // 8 no começo só pode ser B
-    if (!J) return diz('Nenhum jogo usa código que começa com ' + c[0] + '. Confira na TV.', true);
-    indo = true; vai.disabled = true; diz('Procurando a sala…');
-    existe(c).then(function (s) {
-      indo = false; vai.disabled = false;
-      if (limpa().slice(1) !== c.slice(1)) { diz(''); return entra(); }
-      if (s === false) { diz('Não achei a sala ' + c + '. Confira o código na TV: ele muda quando o jogo muda.', true); cod.select(); return; }
-      diz('Abrindo ' + J[0] + '…'); location.href = J[1] + c + (par.has('aba') ? '&aba=1' : '');
-    });
+    var c = limpa(cod.value), eu; if (c.length < 4) return; eu = ++vez; solta(); vai.disabled = true; diz('Procurando a sala…');
+    banco = banco || S.conecta('../'); var demora = setTimeout(function () { if (eu === vez) diz('A internet está lenta. Ainda procurando…'); }, 7000);
+    banco.then(function (db) {
+      if (eu !== vez) return; clearTimeout(demora); var achou = false, sabe = false;
+      para.push(S.ouve(db, c, '', function (sala) { if (eu !== vez || achou) return; achou = true; diz('Abrindo ' + S.JOGOS[sala[0]][0] + '…'); $('esp').querySelector('p').textContent = 'Abrindo ' + S.JOGOS[sala[0]][0] + '…'; S.vai(sala); }));
+      para.push(db.onValue('salas/' + c + '/host', function (h) {
+        if (eu !== vez || achou) return; if (h) { sabe = true; return espera(c); }
+        if (sabe) return digita('Esse código venceu. Digite o código novo que aparece na TV.');
+        setTimeout(function () { if (eu === vez && !achou && !sabe) digita(veio ? 'O código ' + c + ' não vale mais. Digite o que aparece na TV.' : 'Não achei a sala ' + c + '. Confira o código na TV.'); }, 1200);
+      }));
+    }).catch(function () { clearTimeout(demora); banco = null; if (eu === vez) digita('Sem internet. Confira a conexão e tente de novo.'); });
   }
-  cod.addEventListener('input', function () { var c = limpa(); vai.disabled = c.length < 4; if (!indo) diz(c && JOGOS[c[0] === '8' ? 'B' : c[0]] ? JOGOS[c[0] === '8' ? 'B' : c[0]][0] : ''); if (c.length === 4) entra(); });
+  cod.addEventListener('input', function () { veio = false; var c = limpa(cod.value); vez++; solta(); vai.disabled = c.length < 4; diz(''); if (c.length === 4) entra(); });
   $('f').addEventListener('submit', function (e) { e.preventDefault(); entra(); });
-  addEventListener('pageshow', function () { indo = false; diz(''); cod.focus(); });
-  if (par.get('sala')) { cod.value = par.get('sala'); entra(); }
+  $('outro').addEventListener('click', function () { cod.value = ''; digita(); });
+  addEventListener('pageshow', function (e) { if (e.persisted) location.reload(); });
+  if (limpa(par.get('sala')).length === 4) { cod.value = limpa(par.get('sala')); entra(); } else cod.focus();
 })();
 </script>
 </body>

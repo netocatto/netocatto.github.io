@@ -41,17 +41,11 @@
     };
     T.parado = function (uid) { var g = gente[uid]; return !g || Date.now() - g.ultimo > (g.modo === 'direto' ? 700 : 2500); };
     T.diretos = function (l) { return l.filter(function (u) { return gente[u] && gente[u].modo === 'direto'; }).length; };
-    T.fecha = function () { try { localStorage.removeItem('pz_sala'); } catch (e) { } if (!T.cod) return Promise.resolve(); var us = Object.keys(gente); var r = T.db.remove(base()).catch(function () { }); return Promise.race([r, new Promise(function (ok) { setTimeout(ok, 900); })]).then(function () { us.forEach(fecha); }); };
+    T.fecha = function () { G.Sessao.fecha(); if (!T.cod) return Promise.resolve(); var us = Object.keys(gente); var r = T.db.remove(base()).catch(function () { }); return Promise.race([r, new Promise(function (ok) { setTimeout(ok, 900); })]).then(function () { us.forEach(fecha); }); };
     T.abre = function () {
       return banco().then(function (db) {
-        T.db = db; var v = null; try { v = le(localStorage.getItem('pz_sala')); } catch (e) { }
-        var A = 'ABCDEFGHJKMNPQRTUVWXYZ', r = function (x) { return x[Math.floor(Math.random() * x.length)]; };
-        function tenta(i) {
-          var velho = i === 0 && v && v.uid === db.uid && v.cod && v.cod[0] === 'P' && Date.now() - v.em < 6 * 3600e3, c = velho ? v.cod : 'P' + r(A) + r(A) + r('23456789');   // a primeira letra diz o jogo (página /entrar)
-          return db.get('salas/' + c + '/host').catch(function () { return null; }).then(function (h) { if (h && h.uid !== db.uid) return tenta(i + 1); return db.set('salas/' + c + '/host', { uid: db.uid, criado: db.TS, online: true }).then(function () { T.cod = c; }, function (e) { if (i > 5) throw e; return tenta(i + 1); }); });
-        }
-        return tenta(0).then(function () {
-          try { localStorage.setItem('pz_sala', JSON.stringify({ cod: T.cod, uid: db.uid, em: Date.now() })); } catch (e) { }
+        T.db = db; return G.Sessao.abre(db, 'P').then(function (c) {      // o código é o da sessão, igual em todos os jogos
+          T.cod = c;
           db.onChildAdded(base() + '/inbox', function (k, m) {
             db.remove(base() + '/inbox/' + k); var b = m && m.uid && le(m.corpo); if (!b || b.jogo !== 'pizza') return;
             if (b.a === 'entra') { var r = f.entra(m.uid, b) || {}; if (!r.ok) return manda(m.uid, { a: 'nao', req: m.req, m: r.erro, oc: r.oc, n: Date.now() }); var g = gente[m.uid] = gente[m.uid] || { pc: null, dc: null }; g.some = false; g.ss = b.ss; g.seq = -1; g.modo = 'internet'; g.ultimo = Date.now(); g.ult = ''; g.tView = 0; g.pong = 0; manda(m.uid, { a: 'ok', req: m.req, n: Date.now() }); }
@@ -88,9 +82,10 @@
       if (direto) { try { dc.send(JSON.stringify(o)); } catch (e) { } } else pede('action', { a: 'st', st: o });
     }
     C.poe = function (o) { for (var k in o) st[k] = o[k]; manda(); };
+    var liga0 = null; C.banco = function () { return liga0 = liga0 || banco().then(function (x) { return db = x; }, function (e) { liga0 = null; throw e; }); };
     C.entra = function (c, b) {
-      return (db ? Promise.resolve(db) : banco()).then(function (x) { db = x; return db.get('salas/' + c + '/host').catch(function () { return null; }); }).then(function (h) {
-        if (!h || h.online === false) throw new Error('Sala ' + c + ' não encontrada. Confira o código na TV.');
+      return C.banco().then(function (x) { db = x; return db.get('salas/' + c + '/host').catch(function () { return null; }); }).then(function (h) {
+        if (!h || h.online === false) throw new Error('Sala ' + c.slice(1) + ' não encontrada. Confira o código na TV.');
         cod = c; unsub.forEach(function (u) { u(); }); unsub = []; st.b = b; criado = h.criado; var primeiro = true;
         return new Promise(function (ok, nao) {
           var t = setTimeout(function () { nao(new Error('A TV não respondeu. A página está aberta nela?')); }, 12000);
