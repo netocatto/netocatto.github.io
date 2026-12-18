@@ -23,14 +23,14 @@ h1{font-size:4.9rem;line-height:1.1;font-weight:700}
 #som:focus{background:#fff;box-shadow:0 0 0 .5rem #4b3fe0}
 #som svg{width:2.6rem;height:2.6rem;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 #som .x,#som.toca .o{display:inline}#som .o,#som.toca .x{display:none}
-nav{display:flex;flex-wrap:wrap;justify-content:center;gap:1.4rem}
-a{width:17.4rem;height:9.6rem;padding:1rem;gap:1rem;border-radius:2.4rem;border:.16rem solid #fff;color:inherit;text-decoration:none;outline:0;
+nav{display:grid;grid-template-columns:repeat(4,1fr);gap:1.5rem}
+a{min-width:0;height:10.4rem;padding:1rem;gap:1.3rem;border-radius:2.4rem;border:.16rem solid #fff;color:inherit;text-decoration:none;outline:0;
   display:flex;align-items:center;background:rgba(255,255,255,.62);box-shadow:0 1.4rem 2.8rem rgba(70,50,160,.16);transition:background .15s,box-shadow .15s,transform .15s}
-a i{flex:none;display:flex;align-items:center;justify-content:center;width:6.2rem;height:100%;border-radius:1.5rem}a div{min-width:0}
-svg{display:block;width:5.6rem;height:5.6rem;flex:none;overflow:visible}
-b{display:block;font-size:1.75rem;line-height:1.12;font-weight:700;white-space:nowrap}
+a i{flex:none;display:flex;align-items:center;justify-content:center;width:7.8rem;height:100%;border-radius:1.5rem}a div{min-width:0}
+svg{display:block;width:7rem;height:7rem;flex:none;overflow:visible}
+b{display:block;font-size:2.1rem;line-height:1.12;font-weight:700;white-space:nowrap}
 a.on{background:#fff;transform:scale(1.05);box-shadow:0 0 0 .6rem #4b3fe0,0 1.6rem 3.4rem rgba(70,50,160,.28)}
-@media(max-width:700px){html{font-size:9px}body{display:block;padding:24px 16px}main{width:auto}header{display:block;margin-bottom:24px}#entrar{display:none}#som{margin-top:16px;font-size:16px;padding:10px 18px 10px 14px}#som svg{width:24px;height:24px}nav{display:block;height:auto}a,a.on{width:auto;height:96px;margin-bottom:12px;padding:10px;gap:14px;border-radius:24px;transform:none}a i{width:78px;border-radius:16px}a svg{width:66px;height:66px}a b{font-size:22px}a br{display:none}}
+@media(max-width:700px){html{font-size:9px}body{display:block;padding:24px 16px}main{width:auto}header{display:block;margin-bottom:24px}#entrar{display:none}#som{margin-top:16px;font-size:16px;padding:10px 18px 10px 14px}#som svg{width:24px;height:24px}nav{display:block;height:auto}a,a.on{width:auto;height:96px;margin-bottom:12px;padding:10px;gap:14px;border-radius:24px;transform:none}a i{width:78px;border-radius:16px}a svg{width:66px;height:66px}a b{font-size:22px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
