@@ -19,10 +19,11 @@ h1{margin-bottom:1.6rem}
 #entrar p{font-size:1.7rem;line-height:1.3}#entrar small{font-size:1.5rem;font-weight:600}#entrar strong{display:block;margin-top:.3rem;font-size:4.4rem;line-height:1.1;font-weight:700;letter-spacing:.14em;margin-right:-.14em;color:#4b3fe0}
 #entrar svg{box-sizing:border-box;width:14.4rem;height:14.4rem;padding:1.1rem;border-radius:2rem;background:#fff;box-shadow:0 1.4rem 2.8rem rgba(70,50,160,.16)}
 h1{font-size:4.9rem;line-height:1.1;font-weight:700}
-#som{display:flex;align-items:center;gap:.8rem;padding:.9rem 1.8rem .9rem 1.3rem;border-radius:9rem;border:.16rem solid #fff;background:rgba(255,255,255,.55);color:inherit;font:600 1.7rem/1.2 Outfit,system-ui,sans-serif;cursor:pointer;outline:0}
-#som:focus{background:#fff;box-shadow:0 0 0 .5rem #4b3fe0}
-#som svg{width:2.6rem;height:2.6rem;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-#som .x,#som.toca .o{display:inline}#som .o,#som.toca .x{display:none}
+#som,#cheia{display:flex;align-items:center;gap:.8rem;padding:.9rem 1.8rem .9rem 1.3rem;border-radius:9rem;border:.16rem solid #fff;background:rgba(255,255,255,.55);color:inherit;font:600 1.7rem/1.2 Outfit,system-ui,sans-serif;cursor:pointer;outline:0}
+#som:focus,#cheia:focus{background:#fff;box-shadow:0 0 0 .5rem #4b3fe0}
+#som svg,#cheia svg{width:2.6rem;height:2.6rem;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#som .x,#som.toca .o,#cheia .x,#cheia.on .o{display:inline}#som .o,#som.toca .x,#cheia .o,#cheia.on .x{display:none}
+.bt{display:flex;gap:1.2rem}#cheia{padding:.9rem 1.2rem}#cheia[hidden]{display:none}
 nav{display:grid;grid-template-columns:repeat(4,1fr);gap:1.5rem}
 a{min-width:0;height:10.4rem;padding:1rem;gap:1.3rem;border-radius:2.4rem;border:.16rem solid #fff;color:inherit;text-decoration:none;outline:0;
   display:flex;align-items:center;background:rgba(255,255,255,.62);box-shadow:0 1.4rem 2.8rem rgba(70,50,160,.16);transition:background .15s,box-shadow .15s,transform .15s}
@@ -30,7 +31,7 @@ a i{flex:none;display:flex;align-items:center;justify-content:center;width:7.8re
 svg{display:block;width:7rem;height:7rem;flex:none;overflow:visible}
 b{display:block;font-size:2.1rem;line-height:1.12;font-weight:700;white-space:nowrap}
 a.on{background:#fff;transform:scale(1.05);box-shadow:0 0 0 .6rem #4b3fe0,0 1.6rem 3.4rem rgba(70,50,160,.28)}
-@media(max-width:700px){html{font-size:9px}body{display:block;padding:24px 16px}main{width:auto}header{display:block;margin-bottom:24px}#entrar{display:none}#som{margin-top:16px;font-size:16px;padding:10px 18px 10px 14px}#som svg{width:24px;height:24px}nav{display:block;height:auto}a,a.on{width:auto;height:96px;margin-bottom:12px;padding:10px;gap:14px;border-radius:24px;transform:none}a i{width:78px;border-radius:16px}a svg{width:66px;height:66px}a b{font-size:22px}}
+@media(max-width:700px){html{font-size:9px}body{display:block;padding:24px 16px}main{width:auto}header{display:block;margin-bottom:24px}#entrar{display:none}.bt{margin-top:16px}#som{font-size:16px;padding:10px 18px 10px 14px}#cheia{padding:10px 14px}#som svg,#cheia svg{width:24px;height:24px}nav{display:block;height:auto}a,a.on{width:auto;height:96px;margin-bottom:12px;padding:10px;gap:14px;border-radius:24px;transform:none}a i{width:78px;border-radius:16px}a svg{width:66px;height:66px}a b{font-size:22px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
@@ -45,7 +46,7 @@ a.on{background:#fff;transform:scale(1.05);box-shadow:0 0 0 .6rem #4b3fe0,0 1.6r
 <linearGradient id="gbr" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#19b955"/><stop offset="1" stop-color="#007a35"/></linearGradient></defs></svg>
 <main>
 <header><div><h1>O que vamos jogar?</h1>
-<button id="som" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M4 9.500h3.500L12 5.500v13l-4.500-4H4Z"/><path class="o" d="M15.500 9a4.200 4.200 0 0 1 0 6M18 6.500a7.800 7.800 0 0 1 0 11"/><path class="x" d="M16 9.500l5 5M21 9.500l-5 5"/></svg><span>Ligar a música</span></button></div>
+<div class="bt"><button id="som" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M4 9.500h3.500L12 5.500v13l-4.500-4H4Z"/><path class="o" d="M15.500 9a4.200 4.200 0 0 1 0 6M18 6.500a7.800 7.800 0 0 1 0 11"/><path class="x" d="M16 9.500l5 5M21 9.500l-5 5"/></svg><span>Ligar a música</span></button><button id="cheia" type="button" aria-label="Tela cheia" title="Tela cheia" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path class="x" d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/><path class="o" d="M9 4v5H4M20 9h-5V4M15 20v-5h5M4 15h5v5"/></svg></button></div></div>
 <div id="entrar"><p>Aponte a câmera uma vez só:<br>vale para todos os jogos<br><small>netocatto.github.io/entrar</small><strong id="cod"></strong></p><div id="qr"></div></div></header>
 <nav>
   <a href="desenha-ai/tv.html?jogo=desenha"><i style="background:#ffe3b0"><svg viewBox="-14 -14 228 228" aria-hidden="true"><g transform="rotate(40 100 100)"><path d="M78 24a12 12 0 0 1 12-12h20a12 12 0 0 1 12 12v14H78Z" fill="#ff7fb0"/><path d="M78 36h44v16H78Z" fill="#c9d3e6"/><path d="M78 41h44M78 47h44" stroke="#8593b3" stroke-width="2"/><path d="M78 52h44v90H78Z" fill="url(#gam)"/><path d="M78 142l7-5 8 5 7-5 8 5 7-5 7 5-22 46Z" fill="#ffdcae"/><path d="M91 169h18l-9 19Z" fill="#1b2250"/><path d="M85 18v112" stroke="#fff" stroke-opacity=".7" stroke-width="5" stroke-linecap="round"/></g></svg></i><div><b>Desenha<br>Aí!</b></div></a>
@@ -69,8 +70,8 @@ a.on{background:#fff;transform:scale(1.05);box-shadow:0 0 0 .6rem #4b3fe0,0 1.6r
 (function(){
   var S=window.Sessao,el=function(i){return document.getElementById(i)},cod='',banco=null;
   function mostra(c){if(c===cod)return;cod=c;el('cod').textContent=c;var q=qrcode(0,'M');q.addData(new URL('entrar/?sala='+c,location.href).href);q.make();el('qr').innerHTML=q.createSvgTag({cellSize:4,margin:0,scalable:true}).replace(/black/g,'#231b58')}
-  function marca(){banco=banco||S.conecta('');banco.then(function(db){return S.marca(db).then(function(c){S.limpa(db);return c})}).then(mostra,function(){banco=null})}
-  function ve(){var c=S.menu();if(c===cod)return banco||marca();mostra(c);marca()}
+  function marca(){banco=banco||S.conecta('');banco.then(function(db){return S.marca(db).then(function(c){if(!window.__moldura)S.limpa(db);return c})}).then(mostra,function(){banco=null})}
+  function ve(){if(window.__moldura)return;var c=S.menu();if(c===cod)return banco||marca();mostra(c);marca()}
   ve();setInterval(ve,20000);addEventListener('pageshow',function(e){if(e.persisted)ve()});
 })();
 // controle remoto: setas trocam de jogo, OK abre, seta para cima vai ao botão da música. O mouse também escolhe. Lembra o último jogo aberto.
@@ -85,8 +86,8 @@ c.forEach(function(a,i){
 // cima e baixo: o cartão mais próximo da outra linha; acima da primeira fica o botão da música
 function vizinho(i,p){var r=c[i].getBoundingClientRect(),m=null,d=1e9;c.forEach(function(a){var q=a.getBoundingClientRect(),y=(q.top-r.top)*p;if(y<r.height/2)return;var k=y*10+Math.abs(q.left+q.width/2-r.left-r.width/2);if(k<d){d=k;m=a}});if(m)m.focus();else if(p<0)som.focus()}
 var ini=mem.le();(c[ini]||c[0]).focus();marca(c[ini]?ini:0);
-addEventListener('keydown',function(e){var p={ArrowRight:1,ArrowDown:1,ArrowLeft:-1,ArrowUp:-1}[e.key];if(!p)return;e.preventDefault();if(document.activeElement===som){c[atual].focus();return}var i=c.indexOf(document.activeElement);if(i>=0&&/Up|Down/.test(e.key)&&innerWidth>700){vizinho(i,p);return}if(e.key==='ArrowUp'&&i<1){som.focus();return}c[i<0?0:(i+p+c.length)%c.length].focus()});
-som.addEventListener('focus',function(){marca(-1)});
+addEventListener('keydown',function(e){var p={ArrowRight:1,ArrowDown:1,ArrowLeft:-1,ArrowUp:-1}[e.key];if(!p)return;e.preventDefault();var ch=document.getElementById('cheia'),f=document.activeElement;if(f===som&&e.key==='ArrowRight'&&!ch.hidden){ch.focus();return}if(f===ch&&e.key==='ArrowLeft'){som.focus();return}if(f===som||f===ch){c[atual].focus();return}var i=c.indexOf(document.activeElement);if(i>=0&&/Up|Down/.test(e.key)&&innerWidth>700){vizinho(i,p);return}if(e.key==='ArrowUp'&&i<1){som.focus();return}c[i<0?0:(i+p+c.length)%c.length].focus()});
+[som,document.getElementById('cheia')].forEach(function(x){x.addEventListener('focus',function(){marca(-1)})});
 
 // música de fundo: sorteia uma a cada abertura do menu (sem repetir a da vez anterior) e fica só nela.
 // Cada mp3 tem 1,5 s de sobra: o trecho repetido começa em 0,5 s e dura exatamente "d" segundos, por isso não há corte.
@@ -107,7 +108,7 @@ som.addEventListener('focus',function(){marca(-1)});
     },function(){vez=0})};
     x.onerror=function(){vez=0};x.send();
   }
-  function liga(){if(!ligado||document.hidden)return;if(!vez)sorteia();if(ctx.state!=='running')ctx.resume()}
+  function liga(){if(window.__moldura||!ligado||document.hidden)return;if(!vez)sorteia();if(ctx.state!=='running')ctx.resume()}
   ctx.onstatechange=rotulo;
   som.addEventListener('click',function(){
     if(ligado&&ctx.state==='running'){ligado=false;ctx.suspend()}else{ligado=true;liga()}
@@ -120,8 +121,11 @@ som.addEventListener('focus',function(){marca(-1)});
   addEventListener('pagehide',function(){ctx.suspend()});
   addEventListener('pageshow',function(e){if(e.persisted){if(ligado)sorteia();liga()}});
   liga();rotulo();
+  // a tela cheia transforma esta página em moldura (tela.js): para a música e sai do banco, porque outro menu abre dentro dela
+  window.__paraMenu=function(){try{ctx.close()}catch(e){}try{firebase.apps.forEach(function(a){a.delete()})}catch(e){}};
   window.__som=function(){return{estado:ctx.state,musica:le('menu_musica'),tocando:!!fonte,fim:fonte&&fonte.loopEnd,dur:fonte&&fonte.buffer.duration}};
 })();
 </script>
+<script src="tela.js?v=1"></script>
 </body>
 </html>
