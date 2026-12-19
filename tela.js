@@ -15,5 +15,5 @@
   function muda() { var x = ta(), t = x ? 'Sair da tela cheia' : 'Tela cheia'; b.className = x ? 'on' : ''; b.title = t; b.setAttribute('aria-label', t); if (x) emoldura(); }
   function troca() { try { var p = ta() ? sai.call(d) : pede.call(r); if (p && p.catch) p.catch(function () { }); } catch (e) { } }
   b.addEventListener('click', troca); addEventListener('keydown', function (e) { if ((e.key === 'f' || e.key === 'F') && !e.ctrlKey && !e.metaKey && !e.altKey && !moldura) troca(); });
-  ['fullscreenchange', 'webkitfullscreenchange'].forEach(function (n) { d.addEventListener(n, muda); addEventListener('pagehide', function () { d.removeEventListener(n, muda); }); }); if (T !== window) muda();
+  ['fullscreenchange', 'webkitfullscreenchange'].forEach(function (n) { d.addEventListener(n, muda); addEventListener('pagehide', function () { d.removeEventListener(n, muda); }); }); if (T !== window) muda(); else if (/[?&]moldura=1/.test(location.search)) emoldura();       // ?moldura=1: teste, sem precisar da tela cheia
 })();
