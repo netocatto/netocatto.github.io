@@ -44,15 +44,44 @@
   function selo(cod) { return sha(CHAVE + '|' + cod); }
   // o celular deixa o selo na própria presença; a TV confere e copia para o host da sessão, que todos podem ler
   S.libera = function (db, cod, senha) {                // celular: confere a senha e pede a liberação
-    return sha('jogos-na-tv|' + String(senha || '').trim()).then(function (h) { if (h !== CHAVE) return false; return selo(cod).then(function (v) { return Promise.resolve(db.set('salas/' + cod + '/presenca/' + db.uid, { libera: v })).then(function () { return true; }); }); });
+    return sha('jogos-na-tv|' + String(senha || '').trim()).then(function (h) { if (h !== CHAVE) return false; return selo(cod).then(function (v) { return Promise.resolve(db.set('salas/' + cod + '/presenca/' + db.uid, { libera: v, nm: S.nome() || '', vivo: db.TS || Date.now() })).then(function () { return true; }); }); });
   };
-  S.vigia = function (db, cod) {                        // TV: quem mandou o selo certo libera a sessão
-    return db.onValue('salas/' + cod + '/presenca', function (x) { selo(cod).then(function (v) { if (Object.keys(x || {}).some(function (k) { return x[k] && x[k].libera === v; })) Promise.resolve(db.update(host(cod), { ok: v })).catch(function () { }); }); });
+  S.vigia = function (db, cod) {                        // TV: quem mandou o selo certo libera a sessão e vira o administrador
+    return db.onValue('salas/' + cod + '/presenca', function (x) { selo(cod).then(function (v) { var k = Object.keys(x || {}).filter(function (k) { return x[k] && x[k].libera === v; }); if (!k.length) return; Promise.resolve(db.get(host(cod))).then(function (h) { if (!h || h.uid !== db.uid) return; var m = { ok: v }; if (!h.adm || !x[h.adm]) m.adm = k[0]; if (h.ok !== v || m.adm) return db.update(host(cod), m); }).catch(function () { }); }); });
   };
   S.liberada = function (db, cod, cb) {                 // avisa (true/false) sempre que muda; devolve a função que para de ouvir
     return db.onValue(host(cod), function (x) { if (!x || !x.ok) return cb(false); selo(cod).then(function (v) { cb(x.ok === v); }); });
   };
   function confere(db, cod) { if (G.__bancoTeste && !G.__testaSenha) return Promise.resolve(true); return Promise.resolve(db.get(host(cod))).catch(function () { return null; }).then(function (x) { return x && x.ok ? selo(cod).then(function (v) { return x.ok === v; }) : false; }); }
+
+  // ---------------------------------------------------------------- administrador da sessão (quem digitou a senha)
+  // Cada celular marca na presença a hora do último toque. Sem toque do administrador por 20 minutos, a TV passa o posto
+  // para quem tocou por último; se ninguém tocou nesse tempo, a TV encerra a sessão. O administrador manda comandos pela presença.
+  var PARADO = 20 * 60e3;
+  S.encerra = function () { var c = tv(VELHA).cod; nova([c].concat(atual.tira || []).slice(-6)); };       // a TV troca de código; o antigo sai do banco no próximo S.marca
+  S.cuida = function (db, cod, cmd, fim) {              // TV. cmd(a, v): comando do administrador. fim(): a sessão acabou
+    var pres = {}, h = null, feito = 0, acabou = false;
+    function ve() {                                     // o último comando feito fica no host, para não repetir quando a TV volta ao menu
+      if (!h || !h.ok || !h.adm || h.uid !== db.uid) return; var c = pres[h.adm] && pres[h.adm].cmd;
+      if (!c || !c.n || c.n === h.cmd || c.n === feito) return; feito = c.n; Promise.resolve(db.update(host(cod), { cmd: c.n })).then(function () { cmd(c.a, c.v); }, function () { });
+    }
+    var a = db.onValue('salas/' + cod + '/presenca', function (x) { pres = x || {}; ve(); });
+    var b = db.onValue(host(cod), function (x) { h = x; ve(); });
+    function confere() {
+      if (acabou || !h || !h.ok || h.uid !== db.uid) return; var agora = Date.now(), vivos = Object.keys(pres).filter(function (u) { return pres[u] && agora - (pres[u].vivo || 0) < PARADO; });
+      if (!vivos.length) { acabou = true; S.encerra(); return fim(); }
+      if (vivos.indexOf(h.adm) < 0) { vivos.sort(function (p, q) { return pres[q].vivo - pres[p].vivo; }); Promise.resolve(db.update(host(cod), { adm: vivos[0] })).catch(function () { }); }
+    }
+    var t = setInterval(confere, 30000);
+    return function () { a(); b(); clearInterval(t); };
+  };
+  // celular: marca que está ativo (ao abrir e a cada toque, no máximo uma vez por minuto)
+  S.ativo = function (db, cod) {
+    var ult = 0, p = 'salas/' + S.curto(cod) + '/presenca/' + db.uid;
+    function marca() { var n = Date.now(); if (n - ult < 60000) return; ult = n; try { Promise.resolve(db.set(p + '/vivo', db.TS || n)).catch(function () { }); if (S.nome()) Promise.resolve(db.set(p + '/nm', S.nome())).catch(function () { }); } catch (e) { } }
+    marca(); ['pointerdown', 'keydown'].forEach(function (e) { addEventListener(e, marca, true); });
+  };
+  S.manda = function (db, cod, a, v) { return db.set('salas/' + S.curto(cod) + '/presenca/' + db.uid + '/cmd', { a: a, v: v || '', n: Date.now() }); };
 
   // abre a sala de um jogo e devolve o código inteiro (letra + sessão). limpa = joga fora o que sobrou de uma sala anterior
   S.abre = function (db, letra, limpa) {
@@ -61,6 +90,7 @@
       return (limpa ? Promise.resolve(db.remove('salas/' + sala)).catch(function () { }) : Promise.resolve()).then(function () { return db.set(host(sala), dados); }).then(function () {
         // a despedida da página anterior pode chegar atrasada e marcar a sala nova como fechada: corrige
         db.onValue(host(sala), function (h) { if (saindo) return; if (!h) Promise.resolve(db.set(host(sala), dados)).catch(function () { }); else if (h.online === false) Promise.resolve(db.update(host(sala), { online: true })).catch(function () { }); });
+        if (!G.__bancoTeste) S.cuida(db, c, function () { }, function () { saindo = true; location.replace(location.origin + '/'); });
         return sala;
       });
     });
@@ -81,7 +111,7 @@
   };
   // dentro de um jogo: quando a TV fecha este e abre outro, o celular vai junto
   S.segue = function (db, sala) {
-    if (!JOGOS[sala[0]] || sala.length !== 5) return; var cod = S.curto(sala), para = null, t = 0, h = null;
+    if (!JOGOS[sala[0]] || sala.length !== 5) return; var cod = S.curto(sala), para = null, t = 0, h = null; S.ativo(db, cod);
     db.onValue(host(sala), function (x) {
       h = x; clearTimeout(t); if (x && x.online !== false) { if (para) para(); para = null; return; }
       if (!para) para = S.ouve(db, cod, sala[0], function (nova) { if (!h || h.online === false) S.vai(nova); });

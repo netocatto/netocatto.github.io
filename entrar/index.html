@@ -20,6 +20,9 @@ input:focus{border-color:#4b3fe0;background:#fff}
 button{width:100%;height:62px;border:0;border-radius:22px;background:#4b3fe0;color:#fff;font:700 22px/1 Outfit,system-ui,sans-serif}
 button:disabled{opacity:.45}
 button:focus-visible{outline:4px solid #231b58;outline-offset:3px}
+#adm{margin:-12px 0 26px;padding:18px;border-radius:26px;background:rgba(255,255,255,.6);box-shadow:0 12px 28px rgba(70,50,160,.14)}#adm h2{font-size:22px}#adm>p{margin:6px 0 14px!important;font-size:16px!important}
+#jg{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:14px}#jg button{height:52px;font-size:17px;background:#fff;color:#231b58;border:2px solid #d9d2ff}#jg button:active{background:#4b3fe0;color:#fff}
+#adm .lin{display:flex;gap:8px}#adm .lin button{height:54px;font-size:18px}#fim{background:#fff;color:#b3132c;border:2px solid #f0c3cb}#fim.certo{background:#b3132c;color:#fff}#avA{min-height:22px;margin-top:10px;font-size:15px;font-weight:600}
 </style>
 </head>
 <body>
@@ -44,9 +47,16 @@ button:focus-visible{outline:4px solid #231b58;outline-offset:3px}
 <div id="esp" hidden>
   <h1>Você está na sala <b id="qual"></b></h1>
   <p role="status">Esperando o próximo jogo na TV. Deixe esta tela aberta: você entra sozinho.</p>
+  <div id="adm" hidden>
+    <h2>Você comanda a sessão</h2>
+    <p>Escolha o jogo e a TV abre. Sem tocar no celular por 20 minutos, o comando passa para outra pessoa.</p>
+    <div id="jg" role="group" aria-label="Escolher jogo"></div>
+    <div class="lin"><button type="button" id="conv">Convidar</button><button type="button" id="fim">Encerrar sessão</button></div>
+    <p id="avA" role="status"></p>
+  </div>
   <button type="button" id="outro">Digitar outro código</button>
 </div>
-<script src="sessao.js?v=11"></script>
+<script src="sessao.js?v=12"></script>
 <script>
 (function () {
   var S = window.Sessao, $ = function (i) { return document.getElementById(i); }, cod = $('cod'), nome = $('nome'), vai = $('vai'), par = new URLSearchParams(location.search), banco = null, para = [], vez = 0, veio = par.has('de');
@@ -62,6 +72,12 @@ button:focus-visible{outline:4px solid #231b58;outline-offset:3px}
     e.preventDefault(); var b = $('libera'); if (!$('senha').value.trim()) return $('senha').focus(); b.disabled = true; $('av2').className = ''; $('av2').textContent = 'Conferindo…';
     S.libera(sdb, scod, $('senha').value).then(function (ok) { b.disabled = false; if (ok) { $('av2').textContent = 'Liberado!'; return; } $('av2').className = 'ruim'; $('av2').textContent = 'Senha errada. Tente de novo.'; $('senha').select(); }, function () { b.disabled = false; $('av2').className = 'ruim'; $('av2').textContent = 'Não consegui liberar. Confira a internet.'; });
   });
+  // administrador da sessão (quem digitou a senha): escolhe o jogo, convida e encerra a sessão
+  var adb = null, acod = '', paraAdm = null, fimT = 0;
+  function admin(db, c) { if (acod === c) return; acod = c; adb = db; if (paraAdm) paraAdm(); S.ativo(db, c); paraAdm = db.onValue('salas/' + c + '/host', function (h) { $('adm').hidden = !h || h.adm !== db.uid; }); para.push(function () { if (paraAdm) paraAdm(); paraAdm = null; acod = ''; $('adm').hidden = true; }); }
+  Object.keys(S.JOGOS).forEach(function (l) { var b = document.createElement('button'); b.type = 'button'; b.textContent = S.JOGOS[l][0]; b.onclick = function () { $('avA').textContent = 'Abrindo ' + S.JOGOS[l][0] + ' na TV…'; Promise.resolve(S.manda(adb, acod, 'jogo', l)).catch(function () { $('avA').textContent = 'Não consegui falar com a TV.'; }); }; $('jg').appendChild(b); });
+  $('conv').onclick = function () { var u = new URL('./?sala=' + acod, location.href).href, t = 'Vem jogar com a gente! Código da sala: ' + acod; if (navigator.share) navigator.share({ title: 'Jogos na TV', text: t, url: u }).catch(function () { }); else if (navigator.clipboard) navigator.clipboard.writeText(t + ' ' + u).then(function () { $('avA').textContent = 'Link copiado. Cole na conversa.'; }, function () { $('avA').textContent = u; }); else $('avA').textContent = u; };
+  $('fim').onclick = function () { var b = $('fim'); if (!b.classList.contains('certo')) { b.classList.add('certo'); b.textContent = 'Toque de novo'; clearTimeout(fimT); fimT = setTimeout(function () { b.classList.remove('certo'); b.textContent = 'Encerrar sessão'; }, 4000); return; } clearTimeout(fimT); b.classList.remove('certo'); b.textContent = 'Encerrar sessão'; $('avA').textContent = 'Encerrando…'; Promise.resolve(S.manda(adb, acod, 'fim')).catch(function () { $('avA').textContent = 'Não consegui falar com a TV.'; }); };
   function espera(c) { $('sen').hidden = true; $('f').hidden = true; $('esp').hidden = false; $('qual').textContent = c; try { history.replaceState(null, '', '?sala=' + c + (par.has('aba') ? '&aba=1' : '')); } catch (e) { } try { if (navigator.wakeLock) navigator.wakeLock.request('screen').catch(function () { }); } catch (e) { } }
 
   // procura o jogo que está aberto na TV desta sessão; se ela está no menu, espera e entra sozinho quando um jogo abrir
@@ -72,7 +88,7 @@ button:focus-visible{outline:4px solid #231b58;outline-offset:3px}
       if (eu !== vez) return; clearTimeout(demora); var achou = false, sabe = false;
       para.push(S.ouve(db, c, '', function (sala) { if (eu !== vez || achou) return; achou = true; S.lembra(c); diz('Abrindo ' + S.JOGOS[sala[0]][0] + '…'); $('esp').querySelector('p').textContent = 'Abrindo ' + S.JOGOS[sala[0]][0] + '…'; S.vai(sala); }));
       para.push(db.onValue('salas/' + c + '/host', function (h) {
-        if (eu !== vez || achou) return; if (h) { if (!sabe) para.push(S.liberada(db, c, function (ok) { if (eu !== vez || achou) return; if (ok) espera(c); else pedeSenha(db, c); })); sabe = true; S.lembra(c); return; }
+        if (eu !== vez || achou) return; if (h) { if (!sabe) para.push(S.liberada(db, c, function (ok) { if (eu !== vez || achou) return; if (ok) { espera(c); admin(db, c); } else pedeSenha(db, c); })); sabe = true; S.lembra(c); return; }
         if (sabe) return digita('Esse código venceu. Digite o código novo que aparece na TV.');
         setTimeout(function () { if (eu === vez && !achou && !sabe) digita(veio ? 'O código ' + c + ' não vale mais. Digite o que aparece na TV.' : 'Não achei a sala ' + c + '. Confira o código na TV.'); }, 1200);
       }));
