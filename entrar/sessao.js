@@ -42,13 +42,17 @@
   function hex(b) { return Array.prototype.map.call(new Uint8Array(b), function (x) { return ('0' + x.toString(16)).slice(-2); }).join(''); }
   function sha(t) { return crypto.subtle.digest('SHA-256', new TextEncoder().encode(t)).then(hex); }
   function selo(cod) { return sha(CHAVE + '|' + cod); }
-  S.libera = function (db, cod, senha) {                // celular: confere a senha e libera a sessão
-    return sha('jogos-na-tv|' + String(senha || '').trim()).then(function (h) { if (h !== CHAVE) return false; return selo(cod).then(function (v) { return Promise.resolve(db.set('salas/' + cod + '/libera', { v: v, por: db.uid })).then(function () { return true; }); }); });
+  // o celular deixa o selo na própria presença; a TV confere e copia para o host da sessão, que todos podem ler
+  S.libera = function (db, cod, senha) {                // celular: confere a senha e pede a liberação
+    return sha('jogos-na-tv|' + String(senha || '').trim()).then(function (h) { if (h !== CHAVE) return false; return selo(cod).then(function (v) { return Promise.resolve(db.set('salas/' + cod + '/presenca/' + db.uid, { libera: v })).then(function () { return true; }); }); });
+  };
+  S.vigia = function (db, cod) {                        // TV: quem mandou o selo certo libera a sessão
+    return db.onValue('salas/' + cod + '/presenca', function (x) { selo(cod).then(function (v) { if (Object.keys(x || {}).some(function (k) { return x[k] && x[k].libera === v; })) Promise.resolve(db.update(host(cod), { ok: v })).catch(function () { }); }); });
   };
   S.liberada = function (db, cod, cb) {                 // avisa (true/false) sempre que muda; devolve a função que para de ouvir
-    return db.onValue('salas/' + cod + '/libera', function (x) { if (!x || !x.v) return cb(false); selo(cod).then(function (v) { cb(x.v === v); }); });
+    return db.onValue(host(cod), function (x) { if (!x || !x.ok) return cb(false); selo(cod).then(function (v) { cb(x.ok === v); }); });
   };
-  function confere(db, cod) { return Promise.resolve(db.get('salas/' + cod + '/libera')).catch(function () { return null; }).then(function (x) { return x && x.v ? selo(cod).then(function (v) { return x.v === v; }) : false; }); }
+  function confere(db, cod) { return Promise.resolve(db.get(host(cod))).catch(function () { return null; }).then(function (x) { return x && x.ok ? selo(cod).then(function (v) { return x.ok === v; }) : false; }); }
 
   // abre a sala de um jogo e devolve o código inteiro (letra + sessão). limpa = joga fora o que sobrou de uma sala anterior
   S.abre = function (db, letra, limpa) {
