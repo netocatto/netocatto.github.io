@@ -15,8 +15,8 @@
   // ---- música da cantina: um trecho de 60 s que repete e, no minuto final, outro de 60 s que vai acelerando e termina junto com o relógio.
   // Como a rodada tem 4 minutos, a virada cai sempre no fim de uma frase. A velocidade é corrigida de leve para não perder o relógio.
   var MUS = { vol: .34, on: true, b: {}, tipo: '', src: null, g: null, t: 0, p: 0, v: 1 }; try { MUS.on = localStorage.getItem('pz_musica') !== '0'; } catch (e) { }
-  function carrega() { if (!ac || MUS.ped) return; MUS.ped = true; ['cantina', 'cantina_final', 'tarantela', 'tarantela_final'].forEach(function (n) { var x = new XMLHttpRequest(); x.open('GET', 'som/' + n + '.mp3?v=1'); x.responseType = 'arraybuffer'; x.onload = function () { if (x.status === 200) ac.decodeAudioData(x.response, function (b) { MUS.b[n] = b; }, function () { }); }; x.send(); }); }
-  MUS.q = Math.random() < .5 ? 1 : 0; function trilha(t) { return MUS.q ? t.replace('cantina', 'tarantela') : t; }   // duas músicas: alterna a cada rodada
+  function carrega() { if (!ac || MUS.ped) return; MUS.ped = true; ['cantina', 'cantina_final', 'tarantela', 'tarantela_final', 'bateria', 'bateria_final'].forEach(function (n) { var x = new XMLHttpRequest(); x.open('GET', 'som/' + n + '.mp3?v=1'); x.responseType = 'arraybuffer'; x.onload = function () { if (x.status === 200) ac.decodeAudioData(x.response, function (b) { MUS.b[n] = b; }, function () { }); }; x.send(); }); }
+  var TRI = ['cantina', 'tarantela', 'bateria']; MUS.q = Math.floor(Math.random() * 3); function trilha(t) { return t.replace('cantina', TRI[MUS.q]); }   // três músicas: muda a cada rodada
   function calaMusica(s) { if (!MUS.src) return; var a = ac.currentTime, g = MUS.g.gain; g.cancelScheduledValues(a); g.setValueAtTime(g.value, a); g.linearRampToValueAtTime(0, a + s); try { MUS.src.stop(a + s + .05); } catch (e) { } MUS.src = null; MUS.tipo = ''; }
   function tocaMusica(tipo, pos, quando, sobe) {
     var b = ac.createBufferSource(), g = ac.createGain(), a = Math.max(ac.currentTime + .02, quando || 0); b.buffer = MUS.b[trilha(tipo)]; if (tipo === 'cantina') { b.loop = true; b.loopStart = .5; b.loopEnd = 60.5; pos += .5; }
@@ -71,7 +71,7 @@
   function mostraMenu() { $('menu').hidden = false; $('menu').focus(); clearTimeout(tMenu); if (f.etapa === 'jogo' && $('entra').hidden) tMenu = setTimeout(function () { if (f.etapa === 'jogo') { $('menu').hidden = true; $('menu').blur(); } }, 6000); }
   // a partida acabou (ou todos saíram e ela parou): quem estava esperando entra
   function libera() { if (f.esp.length && (f.etapa !== 'jogo' || !f.ativos().length)) { f.libera(); sala(); } }
-  function comeca() { if (!f.pode()) return; if (!MUS.src) MUS.q = 1 - MUS.q; f.comeca(); f.js.forEach(function (p) { p.c = null; }); sala(); }
+  function comeca() { if (!f.pode()) return; if (!MUS.src) MUS.q = (MUS.q + 1) % 3; f.comeca(); f.js.forEach(function (p) { p.c = null; }); sala(); }
   function estado(uid, o) {                                // contadores (a, d, cm) avisam cada toque, mesmo que um pacote se perca
     if (f.espera(uid) && quem[uid] && quem[uid].ss === o.ss) { quem[uid].pg = o.pg; return; } var dono = f.j(uid), k0 = f.casa(uid), p = k0 && k0.j(uid) || dono, q = quem[uid]; if (!dono) return; if (!q || q.ss !== o.ss) return;
     p.c = { x: o.x || 0, y: o.y || 0, u: o.u || 0 }; p.atraso = o.r || 0; q.pg = o.pg;
