@@ -2,7 +2,7 @@
 (function () {
   var $ = function (i) { return document.getElementById(i); }, cv = $('jogo'), cx = cv.getContext('2d'), P = window.PIZZA, EL = window.ELENCO, MODOS = { facil: 'Fácil', dificil: 'Difícil' };
   var ITENS = ['bola', 'massa', 'molho', 'queijo', 'calabresa', 'manjericao', 'assada', 'queimada', 'caixa', 'ing_molho', 'ing_queijo', 'ing_calabresa', 'ing_manjericao', 'cebola', 'azeitona', 'ing_cebola', 'ing_azeitona', 'balde', 'balde_cheio', 'caixote'], img = {};
-  function foto(n, cb) { if (img[n] && img[n] !== 1) return cb && cb(img[n]); if (img[n] === 1 && !cb) return; img[n] = img[n] || 1; var i = new Image(); i.onload = function () { img[n] = i; cb && cb(i); }; i.src = 'img/' + n + '.webp?v=7'; }
+  function foto(n, cb) { if (img[n] && img[n] !== 1) return cb && cb(img[n]); if (img[n] === 1 && !cb) return; img[n] = img[n] || 1; var i = new Image(); i.onload = function () { img[n] = i; cb && cb(i); }; i.src = 'img/' + n + '.webp?v=8'; }
   function tem(n) { return img[n] && img[n] !== 1 ? img[n] : null; }
   ['fornos', 'baixo', 'telefone', 'itens'].forEach(function (n) { foto(n); });
 
