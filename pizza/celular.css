@@ -15,7 +15,7 @@ button:focus-visible,input:focus-visible{outline:4px solid #4b3fe0;outline-offse
 .bon{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
 .bon button{padding:4px 0 7px;border:3px solid #fff;border-radius:20px;background:rgba(255,255,255,.55);font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden}
 .bon button[aria-pressed=true]{background:#d9d3ff;border-color:#4b3fe0}
-.bon i{display:block;width:72px;height:72px;margin:0 auto;background:url(img/rostos.webp?v=3) 0 0/1296px 72px}
+.bon i{display:block;width:72px;height:72px;margin:0 auto;background:url(img/rostos3.webp?v=1) 0 0/1296px 72px}
 .vai{position:fixed;left:16px;right:16px;bottom:calc(16px + env(safe-area-inset-bottom));max-width:428px;margin:0 auto;height:64px;border-radius:22px;background:#4b3fe0;color:#fff;font-size:23px;font-weight:700}
 .vai:disabled{opacity:.6}
 .erro{min-height:23px;margin:0 0 10px;text-align:center;font-weight:600;color:#b3132c}
@@ -92,7 +92,7 @@ u{text-decoration:none}
 .turma{display:flex;flex-wrap:wrap;justify-content:center;gap:6px}
 .turma span{width:76px;padding:4px 0 5px;border-radius:16px;background:rgba(255,255,255,.6);text-align:center;font-size:12px;line-height:15px;font-weight:600}
 .turma .eu{background:#fff;box-shadow:0 0 0 3px #4b3fe0}
-.turma i{display:block;width:52px;height:52px;margin:0 auto;background:url(img/rostos.webp?v=3) 0 0/936px 52px}
+.turma i{display:block;width:52px;height:52px;margin:0 auto;background:url(img/rostos3.webp?v=1) 0 0/936px 52px}
 .adm .modo{padding:12px 16px;border-radius:20px}.adm .modo b{font-size:21px;line-height:26px}
 .par{display:flex;gap:10px}.par .modo{flex:1}
 .fases{display:grid;grid-template-columns:1fr 1fr;gap:8px}.adm .fases .modo{padding:10px 12px;min-height:56px}.adm .fases .modo b{font-size:17px;line-height:21px}.fases .estr{margin-left:0}

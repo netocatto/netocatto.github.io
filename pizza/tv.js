@@ -86,7 +86,7 @@
   if (window.Rede) {
     rede = window.Rede.TV({
       sala: function (cod) { var u = new URL('celular.html', location.href); u.search = '?sala=' + cod; var q = window.qrcode(0, 'M'); q.addData(u.href); q.make(); $('qr').innerHTML = q.createSvgTag({ cellSize: 4, margin: 0, scalable: true }); $('cod').textContent = cod.slice(1); var ent = new URL('../entrar', location.href).href.replace(/^https?:\/\//, ''), q2 = window.qrcode(0, 'L'); q2.addData(u.href); q2.make(); $('canto').innerHTML = q2.createSvgTag({ cellSize: 4, margin: 0, scalable: true }) + '<b>' + cod.slice(1) + '</b><span>' + ent + '</span>'; $('url').textContent = 'Ou abra ' + ent + ' e digite o código'; sala(); },
-      entra: function (uid, b) { var r = recebe(uid, b); if (r.ok) { var c = b.c || [0, 0, 0]; if (!quem[uid] || quem[uid].ss !== b.ss) quem[uid] = { ss: b.ss, a: c[0], cm: c[1], dn: c[2] }; foto('b_' + pessoa(b.b)[0]); ordena(uid); if (r.esp) (f.times || [f]).forEach(function (t) { t.diz(chama(b.b) + ' entra na próxima partida', 'pedido'); }); sala(); } return r; },
+      entra: function (uid, b) { var r = recebe(uid, b); if (r.ok) { var c = b.c || [0, 0, 0]; if (!quem[uid] || quem[uid].ss !== b.ss) quem[uid] = { ss: b.ss, a: c[0], cm: c[1], dn: c[2] }; foto('b3_' + pessoa(b.b)[0]); ordena(uid); if (r.esp) (f.times || [f]).forEach(function (t) { t.diz(chama(b.b) + ' entra na próxima partida', 'pedido'); }); sala(); } return r; },
       saiu: function (uid) { f.sai(uid); delete quem[uid]; libera(); sala(); }, estado: estado
     });
     rede.abre().catch(function (e) { $('txt').textContent = e.message || 'Não consegui abrir a sala.'; });
@@ -95,7 +95,7 @@
   var SETA = { ArrowLeft: 1, ArrowRight: 1, ArrowUp: 1, ArrowDown: 1 };
   addEventListener('keydown', function (e) {
     liga(); var lob = !$('entra').hidden, eu = f.j('teclado');
-    if (lob && e.key === ' ' && !f.ativos().length) { f.entra('teclado', 'bigode'); foto('b_bigode'); f.fase(1); comeca(); return e.preventDefault(); }
+    if (lob && e.key === ' ' && !f.ativos().length) { f.entra('teclado', 'bigode'); foto('b3_bigode'); f.fase(1); comeca(); return e.preventDefault(); }
     if (e.key === 'Escape' || e.key === 'Backspace' || (SETA[e.key] && !eu)) { mostraMenu(); return e.preventDefault(); }
     if (!eu || document.activeElement === $('menu') && !$('menu').hidden) return;
     if (SETA[e.key]) { tec[e.key] = 1; e.preventDefault(); } else if (e.repeat) return; else if (e.key === 'Enter' || e.key === ' ') { f.aperta('teclado'); e.preventDefault(); } else if (e.key === 'x') tec.x = 1;
@@ -116,7 +116,7 @@
   function curto(b) { var n = NM[b], g = function (x) { var w = x.split(' '); return w[0].length < 3 && w[1] ? w[0] + ' ' + w[1] : w[0]; }; if (!n) return ''; var c = g(n); return f.ativos().some(function (x) { return x.b !== b && NM[x.b] && g(NM[x.b]) === c; }) ? n : c; }
   function plaquinha(p) { var n = curto(p.b); if (!n) return; cx.font = '600 23px Outfit'; var w = cx.measureText(n).width + 24; cx.fillStyle = 'rgba(29,22,56,.82)'; cantos(p.x - w / 2, p.y + 13, w, 31, 15.5); cx.fill(); cx.fillStyle = '#fff'; cx.textAlign = 'center'; cx.fillText(n, p.x, p.y + 36); }
   function gente(p) {
-    var i = tem('b_' + p.b), cor = pessoa(p.b)[2]; if (!i) foto('b_' + p.b);
+    var i = tem('b3_' + p.b), cor = pessoa(p.b)[2]; if (!i) foto('b3_' + p.b);
     oval(p.x, p.y, 42, 12, 'rgba(27,18,64,.2)'); cx.lineWidth = 6; cx.strokeStyle = cor; cx.beginPath(); cx.ellipse(p.x, p.y, 42, 11, 0, 0, 7); cx.stroke(); plaquinha(p); if (!i) return;
     if (p.cai > 0) { var a = Math.min(1, (1.1 - p.cai) * 6) * 1.45 * (p.cai < .25 ? p.cai * 4 : 1); cx.save(); cx.translate(p.x, p.y - 8); cx.rotate(p.ex < 0 ? a : -a); cx.drawImage(i, 0, 0, 160, 190, -80, -171, 160, 190); cx.restore(); for (var k = 0; k < 3; k++) { var g = p.cai * 7 + k * 2.1; oval(p.x + Math.cos(g) * 46, p.y - 92 + Math.sin(g) * 12, 8, 8, '#ffd43b'); } if (p.mao) coisa(p.mao, p.x, p.y - 100 - Math.sin(Math.min(1, p.cai) * 3.1) * 40, .6); return; }
     var lin = p.dir === 'frente' ? 0 : p.dir === 'lado' ? 1 : 2, col = (p.mao ? 3 : 0) + (p.passo ? [1, 0, 2, 0][Math.floor(p.passo) % 4] : 0), cos = lin === 2;
