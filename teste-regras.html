@@ -10,8 +10,8 @@ Sessao.conecta('').then(function(db){
    ['inbox push','salas/'+c+'/inbox',null],
    ['presenca','salas/'+c+'/presenca/'+db.uid,{n:1}],
    ['views','salas/'+c+'/views/'+db.uid+'/s','x'],
-   ['raiz libera','libera/'+c,{v:'x'}]];
-  var r=Promise.resolve();t.forEach(function(x){r=r.then(function(){var w=x[2]===null?firebase.database().ref(x[1]).push({libera:'x'}):db.set(x[1],x[2]);return Promise.resolve(w).then(function(){return db.get(x[1]).then(function(v){p('OK escreve+lê  '+x[0]+' '+JSON.stringify(v).slice(0,60))},function(e){p('OK escreve, lê NÃO '+x[0]+' '+e.message)})},function(e){p('NÃO escreve '+x[0]+' '+e.message)})})});
+   ['raiz libera','libera/'+c,{v:'x'}],['presenca toda','salas/'+c+'/presenca',undefined]];
+  var r=Promise.resolve();t.forEach(function(x){r=r.then(function(){if(x[2]===undefined)return db.get(x[1]).then(function(v){p('OK lê '+x[0]+' '+JSON.stringify(v))},function(e){p('lê NÃO '+x[0]+' '+e.message)});var w=x[2]===null?firebase.database().ref(x[1]).push({libera:'x'}):db.set(x[1],x[2]);return Promise.resolve(w).then(function(){return db.get(x[1]).then(function(v){p('OK escreve+lê  '+x[0]+' '+JSON.stringify(v).slice(0,60))},function(e){p('OK escreve, lê NÃO '+x[0]+' '+e.message)})},function(e){p('NÃO escreve '+x[0]+' '+e.message)})})});
   r.then(function(){return db.remove('salas/'+c)}).then(function(){p('fim')},function(e){p('fim (remove falhou) '+e.message)});
 });
 </script>
