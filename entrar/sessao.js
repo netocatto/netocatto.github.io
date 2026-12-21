@@ -36,9 +36,23 @@
       return h ? s.cod : Promise.resolve(db.set(host(s.cod), { uid: db.uid, criado: db.TS, online: true })).then(function () { return s.cod; });
     });
   };
+  // ---------------------------------------------------------------- senha: a sessão só vale depois que alguém digita a senha no celular
+  // Guarda-se só um resumo (SHA-256) da senha. A liberação vale para o código da sessão: quando o código muda, pede de novo.
+  var CHAVE = '3f184aedcb1f865b3f68af696cc70bdf3ef6798b658f6d0703b39778e964871f';
+  function hex(b) { return Array.prototype.map.call(new Uint8Array(b), function (x) { return ('0' + x.toString(16)).slice(-2); }).join(''); }
+  function sha(t) { return crypto.subtle.digest('SHA-256', new TextEncoder().encode(t)).then(hex); }
+  function selo(cod) { return sha(CHAVE + '|' + cod); }
+  S.libera = function (db, cod, senha) {                // celular: confere a senha e libera a sessão
+    return sha('jogos-na-tv|' + String(senha || '').trim()).then(function (h) { if (h !== CHAVE) return false; return selo(cod).then(function (v) { return Promise.resolve(db.set('salas/' + cod + '/libera', { v: v, por: db.uid })).then(function () { return true; }); }); });
+  };
+  S.liberada = function (db, cod, cb) {                 // avisa (true/false) sempre que muda; devolve a função que para de ouvir
+    return db.onValue('salas/' + cod + '/libera', function (x) { if (!x || !x.v) return cb(false); selo(cod).then(function (v) { cb(x.v === v); }); });
+  };
+  function confere(db, cod) { return Promise.resolve(db.get('salas/' + cod + '/libera')).catch(function () { return null; }).then(function (x) { return x && x.v ? selo(cod).then(function (v) { return x.v === v; }) : false; }); }
+
   // abre a sala de um jogo e devolve o código inteiro (letra + sessão). limpa = joga fora o que sobrou de uma sala anterior
   S.abre = function (db, letra, limpa) {
-    S.tv(); return S.marca(db).then(function (c) {
+    S.tv(); return S.marca(db).then(function (c) { return confere(db, c).then(function (ok) { if (!ok) { location.replace(location.origin + '/'); return new Promise(function () { }); } return c; }); }).then(function (c) {   // sem senha, a TV volta ao menu
       S.limpa(db, letra); var sala = letra + c, dados = { uid: db.uid, criado: db.TS, online: true };
       return (limpa ? Promise.resolve(db.remove('salas/' + sala)).catch(function () { }) : Promise.resolve()).then(function () { return db.set(host(sala), dados); }).then(function () {
         // a despedida da página anterior pode chegar atrasada e marcar a sala nova como fechada: corrige

@@ -16,7 +16,7 @@ h1{font-size:40px;line-height:1.1;font-weight:700}
 label{display:block;margin:18px 4px 6px;font-weight:600}.ex{margin-top:8px}#nome{height:72px;font-size:30px;font-weight:600;letter-spacing:0;text-indent:0;text-transform:none}
 input{display:block;width:100%;height:96px;border:3px solid #fff;border-radius:26px;background:rgba(255,255,255,.75);color:inherit;font:700 52px/1 Outfit,system-ui,sans-serif;text-align:center;letter-spacing:.18em;text-indent:.18em;text-transform:uppercase;outline:0;box-shadow:0 12px 28px rgba(70,50,160,.16)}
 input:focus{border-color:#4b3fe0;background:#fff}
-#av{min-height:52px;margin:14px 4px;font-weight:600}#av.ruim{color:#b3132c}
+#av,#av2{min-height:52px;margin:14px 4px;font-weight:600}#av.ruim,#av2.ruim{color:#b3132c}#senha{letter-spacing:.3em}
 button{width:100%;height:62px;border:0;border-radius:22px;background:#4b3fe0;color:#fff;font:700 22px/1 Outfit,system-ui,sans-serif}
 button:disabled{opacity:.45}
 button:focus-visible{outline:4px solid #231b58;outline-offset:3px}
@@ -33,12 +33,20 @@ button:focus-visible{outline:4px solid #231b58;outline-offset:3px}
   <p id="av" role="status"></p>
   <button id="vai" disabled>Entrar</button>
 </form>
+<form id="sen" hidden novalidate>
+  <h1>Digite a senha</h1>
+  <p class="ex">A TV está bloqueada. Com a senha certa, os jogos ficam liberados para todo mundo desta sala.</p>
+  <label for="senha">Senha</label>
+  <input id="senha" type="password" inputmode="numeric" maxlength="20" autocomplete="off" enterkeyhint="go">
+  <p id="av2" role="status"></p>
+  <button id="libera">Liberar</button>
+</form>
 <div id="esp" hidden>
   <h1>Você está na sala <b id="qual"></b></h1>
   <p role="status">Esperando o próximo jogo na TV. Deixe esta tela aberta: você entra sozinho.</p>
   <button type="button" id="outro">Digitar outro código</button>
 </div>
-<script src="sessao.js?v=9"></script>
+<script src="sessao.js?v=10"></script>
 <script>
 (function () {
   var S = window.Sessao, $ = function (i) { return document.getElementById(i); }, cod = $('cod'), nome = $('nome'), vai = $('vai'), par = new URLSearchParams(location.search), banco = null, para = [], vez = 0, veio = par.has('de');
@@ -46,8 +54,15 @@ button:focus-visible{outline:4px solid #231b58;outline-offset:3px}
   function diz(t, ruim) { $('av').textContent = t; $('av').className = ruim ? 'ruim' : ''; }
   var falta = function () { return limpa(cod.value).length < 4 || !S.limpaNome(nome.value); };
   function solta() { para.forEach(function (p) { p(); }); para = []; }
-  function digita(msg) { solta(); vez++; $('f').hidden = false; $('esp').hidden = true; vai.disabled = falta(); diz(msg || '', !!msg); cod.focus(); if (msg) cod.select(); try { history.replaceState(null, '', location.pathname + (par.has('aba') ? '?aba=1' : '')); } catch (e) { } }
-  function espera(c) { $('f').hidden = true; $('esp').hidden = false; $('qual').textContent = c; try { history.replaceState(null, '', '?sala=' + c + (par.has('aba') ? '&aba=1' : '')); } catch (e) { } try { if (navigator.wakeLock) navigator.wakeLock.request('screen').catch(function () { }); } catch (e) { } }
+  function digita(msg) { solta(); vez++; $('sen').hidden = true; $('f').hidden = false; $('esp').hidden = true; vai.disabled = falta(); diz(msg || '', !!msg); cod.focus(); if (msg) cod.select(); try { history.replaceState(null, '', location.pathname + (par.has('aba') ? '?aba=1' : '')); } catch (e) { } }
+  // TV bloqueada: o primeiro que chega digita a senha; depois disso ninguém mais precisa
+  var sdb = null, scod = '';
+  function pedeSenha(db, c) { sdb = db; scod = c; $('f').hidden = true; $('esp').hidden = true; if ($('sen').hidden) { $('sen').hidden = false; $('av2').textContent = ''; $('senha').value = ''; $('senha').focus(); } }
+  $('sen').addEventListener('submit', function (e) {
+    e.preventDefault(); var b = $('libera'); if (!$('senha').value.trim()) return $('senha').focus(); b.disabled = true; $('av2').className = ''; $('av2').textContent = 'Conferindo…';
+    S.libera(sdb, scod, $('senha').value).then(function (ok) { b.disabled = false; if (ok) { $('av2').textContent = 'Liberado!'; return; } $('av2').className = 'ruim'; $('av2').textContent = 'Senha errada. Tente de novo.'; $('senha').select(); }, function () { b.disabled = false; $('av2').className = 'ruim'; $('av2').textContent = 'Não consegui liberar. Confira a internet.'; });
+  });
+  function espera(c) { $('sen').hidden = true; $('f').hidden = true; $('esp').hidden = false; $('qual').textContent = c; try { history.replaceState(null, '', '?sala=' + c + (par.has('aba') ? '&aba=1' : '')); } catch (e) { } try { if (navigator.wakeLock) navigator.wakeLock.request('screen').catch(function () { }); } catch (e) { } }
 
   // procura o jogo que está aberto na TV desta sessão; se ela está no menu, espera e entra sozinho quando um jogo abrir
   function entra() {
@@ -57,7 +72,7 @@ button:focus-visible{outline:4px solid #231b58;outline-offset:3px}
       if (eu !== vez) return; clearTimeout(demora); var achou = false, sabe = false;
       para.push(S.ouve(db, c, '', function (sala) { if (eu !== vez || achou) return; achou = true; S.lembra(c); diz('Abrindo ' + S.JOGOS[sala[0]][0] + '…'); $('esp').querySelector('p').textContent = 'Abrindo ' + S.JOGOS[sala[0]][0] + '…'; S.vai(sala); }));
       para.push(db.onValue('salas/' + c + '/host', function (h) {
-        if (eu !== vez || achou) return; if (h) { sabe = true; S.lembra(c); return espera(c); }
+        if (eu !== vez || achou) return; if (h) { if (!sabe) para.push(S.liberada(db, c, function (ok) { if (eu !== vez || achou) return; if (ok) espera(c); else pedeSenha(db, c); })); sabe = true; S.lembra(c); return; }
         if (sabe) return digita('Esse código venceu. Digite o código novo que aparece na TV.');
         setTimeout(function () { if (eu === vez && !achou && !sabe) digita(veio ? 'O código ' + c + ' não vale mais. Digite o que aparece na TV.' : 'Não achei a sala ' + c + '. Confira o código na TV.'); }, 1200);
       }));
