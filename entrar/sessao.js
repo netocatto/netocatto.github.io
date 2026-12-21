@@ -3,7 +3,7 @@
 (function (G) {
   var JOGOS = {                                            // letra: nome e endereço no celular
     D: ['Desenha Aí!', '../desenha-ai/?sala='], T: ['Telefone sem fio', '../desenha-ai/?jogo=telefone&sala='], B: ['Jogo das Bandeiras', '../desenha-ai/?jogo=bandeiras&sala='],
-    M: ['Qual é a música?', '../qual-e-a-musica-tv/?sala='], P: ['Pizzaria', '../pizza/celular.html?sala='], E: ['Escape', '../escape/celular.html?sala='], C: ['Dominó de baralho', '../domino-baralho/celular.html?sala='], R: ['Rummikub', '../rummikub/celular.html?sala='], K: ['Truco', '../truco-boteco/celular.html?sala='], N: ['Nave Dorme', '../nave-dorme/celular.html?sala='], S: ['Sherlock', '../detetive/celular.html?sala='], J: ['Pirata Maluco', '../pirata-maluco/celular.html?sala=']
+    M: ['Qual é a música?', '../qual-e-a-musica-tv/?sala='], P: ['Pizzaria', '../pizza/celular.html?sala='], E: ['Escape', '../escape/celular.html?sala='], C: ['Dominó de baralho', '../domino-baralho/celular.html?sala='], R: ['Rummikub', '../rummikub/celular.html?sala='], K: ['Truco', '../truco-boteco/celular.html?sala='], N: ['Nave Dorme', '../nave-dorme/celular.html?sala='], S: ['Sherlock', '../detetive/celular.html?sala='], J: ['Pirata Maluco', '../pirata-maluco/celular.html?sala='], G: ['Brasil em Jogo', '../brasil-em-jogo/celular.html?sala=']
   };
   var RENOVA = 2 * 3600e3, VELHA = 12 * 3600e3, S = { JOGOS: JOGOS }, atual = null, saindo = false;
   function le(k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } }
@@ -41,16 +41,18 @@
   var CHAVE = '3f184aedcb1f865b3f68af696cc70bdf3ef6798b658f6d0703b39778e964871f';
   function hex(b) { return Array.prototype.map.call(new Uint8Array(b), function (x) { return ('0' + x.toString(16)).slice(-2); }).join(''); }
   function sha(t) { return crypto.subtle.digest('SHA-256', new TextEncoder().encode(t)).then(hex); }
+  var CHAVE_DEV = 'e7fbd70d16709eac23e85b3b52b34ba1e449b45912b5ed4bb2cded73dabfa55c';   // senha do modo de testes: mostra também os jogos em desenvolvimento
   function selo(cod) { return sha(CHAVE + '|' + cod); }
+  function seloDev(cod) { return sha(CHAVE_DEV + '|' + cod); }
   // o celular deixa o selo na própria presença; a TV confere e copia para o host da sessão, que todos podem ler
   S.libera = function (db, cod, senha) {                // celular: confere a senha e pede a liberação
-    return sha('jogos-na-tv|' + String(senha || '').trim()).then(function (h) { if (h !== CHAVE) return false; return selo(cod).then(function (v) { return Promise.resolve(db.set('salas/' + cod + '/presenca/' + db.uid, { libera: v, nm: S.nome() || '', vivo: db.TS || Date.now() })).then(function () { return true; }); }); });
+    return sha('jogos-na-tv|' + String(senha || '').trim()).then(function (h) { if (h !== CHAVE && h !== CHAVE_DEV) return false; return Promise.all([selo(cod), seloDev(cod)]).then(function (s) { var o = { libera: s[0], nm: S.nome() || '', vivo: db.TS || Date.now() }; if (h === CHAVE_DEV) o.dev = s[1]; return Promise.resolve(db.set('salas/' + cod + '/presenca/' + db.uid, o)).then(function () { return true; }); }); });
   };
   S.vigia = function (db, cod) {                        // TV: quem mandou o selo certo libera a sessão e vira o administrador
-    return db.onValue('salas/' + cod + '/presenca', function (x) { selo(cod).then(function (v) { var k = Object.keys(x || {}).filter(function (k) { return x[k] && x[k].libera === v; }); if (!k.length) return; Promise.resolve(db.get(host(cod))).then(function (h) { if (!h || h.uid !== db.uid) return; var m = { ok: v }; if (!h.adm || !x[h.adm]) m.adm = k[0]; if (h.ok !== v || m.adm) return db.update(host(cod), m); }).catch(function () { }); }); });
+    return db.onValue('salas/' + cod + '/presenca', function (x) { Promise.all([selo(cod), seloDev(cod)]).then(function (s) { var v = s[0], k = Object.keys(x || {}).filter(function (k) { return x[k] && x[k].libera === v; }); if (!k.length) return; var dev = k.some(function (q) { return x[q].dev === s[1]; }); Promise.resolve(db.get(host(cod))).then(function (h) { if (!h || h.uid !== db.uid) return; var m = { ok: v }; if (!h.adm || !x[h.adm]) m.adm = k[0]; if (dev && h.dev !== s[1]) m.dev = s[1]; if (h.ok !== v || m.adm || m.dev) return db.update(host(cod), m); }).catch(function () { }); }); });
   };
   S.liberada = function (db, cod, cb) {                 // avisa (true/false) sempre que muda; devolve a função que para de ouvir
-    return db.onValue(host(cod), function (x) { if (!x || !x.ok) return cb(false); selo(cod).then(function (v) { cb(x.ok === v); }); });
+    return db.onValue(host(cod), function (x) { if (!x || !x.ok) return cb(false, false); Promise.all([selo(cod), seloDev(cod)]).then(function (s) { cb(x.ok === s[0], x.dev === s[1]); }); });   // segundo valor: modo de testes
   };
   function confere(db, cod) { if (G.__bancoTeste && !G.__testaSenha) return Promise.resolve(true); return Promise.resolve(db.get(host(cod))).catch(function () { return null; }).then(function (x) { return x && x.ok ? selo(cod).then(function (v) { return x.ok === v; }) : false; }); }
 

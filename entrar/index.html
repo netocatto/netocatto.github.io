@@ -56,7 +56,7 @@ button:focus-visible{outline:4px solid #231b58;outline-offset:3px}
   </div>
   <button type="button" id="outro">Digitar outro código</button>
 </div>
-<script src="sessao.js?v=12"></script>
+<script src="sessao.js?v=13"></script>
 <script>
 (function () {
   var S = window.Sessao, $ = function (i) { return document.getElementById(i); }, cod = $('cod'), nome = $('nome'), vai = $('vai'), par = new URLSearchParams(location.search), banco = null, para = [], vez = 0, veio = par.has('de');
@@ -74,8 +74,8 @@ button:focus-visible{outline:4px solid #231b58;outline-offset:3px}
   });
   // administrador da sessão (quem digitou a senha): escolhe o jogo, convida e encerra a sessão
   var adb = null, acod = '', paraAdm = null, fimT = 0;
-  function admin(db, c) { if (acod === c) return; acod = c; adb = db; if (paraAdm) paraAdm(); S.ativo(db, c); paraAdm = db.onValue('salas/' + c + '/host', function (h) { $('adm').hidden = !h || h.adm !== db.uid; }); para.push(function () { if (paraAdm) paraAdm(); paraAdm = null; acod = ''; $('adm').hidden = true; }); }
-  Object.keys(S.JOGOS).forEach(function (l) { var b = document.createElement('button'); b.type = 'button'; b.textContent = S.JOGOS[l][0]; b.onclick = function () { $('avA').textContent = 'Abrindo ' + S.JOGOS[l][0] + ' na TV…'; Promise.resolve(S.manda(adb, acod, 'jogo', l)).catch(function () { $('avA').textContent = 'Não consegui falar com a TV.'; }); }; $('jg').appendChild(b); });
+  function admin(db, c) { if (acod === c) return; acod = c; adb = db; if (paraAdm) paraAdm(); S.ativo(db, c); paraAdm = db.onValue('salas/' + c + '/host', function (h) { $('adm').hidden = !h || h.adm !== db.uid; }); var pd = S.liberada(db, c, function (ok, dev) { var g = $('jg').querySelector('[data-l=G]'); if (g) g.hidden = !dev; }); var pa = paraAdm; paraAdm = function () { pa(); pd(); }; para.push(function () { if (paraAdm) paraAdm(); paraAdm = null; acod = ''; $('adm').hidden = true; }); }
+  Object.keys(S.JOGOS).forEach(function (l) { var b = document.createElement('button'); b.type = 'button'; b.dataset.l = l; if (l === 'G') b.hidden = true; b.textContent = S.JOGOS[l][0]; b.onclick = function () { $('avA').textContent = 'Abrindo ' + S.JOGOS[l][0] + ' na TV…'; Promise.resolve(S.manda(adb, acod, 'jogo', l)).catch(function () { $('avA').textContent = 'Não consegui falar com a TV.'; }); }; $('jg').appendChild(b); });
   $('conv').onclick = function () { var u = new URL('./?sala=' + acod, location.href).href, t = 'Vem jogar com a gente! Código da sala: ' + acod; if (navigator.share) navigator.share({ title: 'Jogos na TV', text: t, url: u }).catch(function () { }); else if (navigator.clipboard) navigator.clipboard.writeText(t + ' ' + u).then(function () { $('avA').textContent = 'Link copiado. Cole na conversa.'; }, function () { $('avA').textContent = u; }); else $('avA').textContent = u; };
   $('fim').onclick = function () { var b = $('fim'); if (!b.classList.contains('certo')) { b.classList.add('certo'); b.textContent = 'Toque de novo'; clearTimeout(fimT); fimT = setTimeout(function () { b.classList.remove('certo'); b.textContent = 'Encerrar sessão'; }, 4000); return; } clearTimeout(fimT); b.classList.remove('certo'); b.textContent = 'Encerrar sessão'; $('avA').textContent = 'Encerrando…'; Promise.resolve(S.manda(adb, acod, 'fim')).catch(function () { $('avA').textContent = 'Não consegui falar com a TV.'; }); };
   function espera(c) { $('sen').hidden = true; $('f').hidden = true; $('esp').hidden = false; $('qual').textContent = c; try { history.replaceState(null, '', '?sala=' + c + (par.has('aba') ? '&aba=1' : '')); } catch (e) { } try { if (navigator.wakeLock) navigator.wakeLock.request('screen').catch(function () { }); } catch (e) { } }
