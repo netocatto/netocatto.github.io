@@ -15,14 +15,15 @@
   // ---- música da cantina: um trecho de 60 s que repete e, no minuto final, outro de 60 s que vai acelerando e termina junto com o relógio.
   // Como a rodada tem 4 minutos, a virada cai sempre no fim de uma frase. A velocidade é corrigida de leve para não perder o relógio.
   var MUS = { vol: .34, on: true, b: {}, tipo: '', src: null, g: null, t: 0, p: 0, v: 1 }; try { MUS.on = localStorage.getItem('pz_musica') !== '0'; } catch (e) { }
-  function carrega() { if (!ac || MUS.ped) return; MUS.ped = true; ['cantina', 'cantina_final'].forEach(function (n) { var x = new XMLHttpRequest(); x.open('GET', 'som/' + n + '.mp3?v=1'); x.responseType = 'arraybuffer'; x.onload = function () { if (x.status === 200) ac.decodeAudioData(x.response, function (b) { MUS.b[n] = b; }, function () { }); }; x.send(); }); }
+  function carrega() { if (!ac || MUS.ped) return; MUS.ped = true; ['cantina', 'cantina_final', 'tarantela', 'tarantela_final'].forEach(function (n) { var x = new XMLHttpRequest(); x.open('GET', 'som/' + n + '.mp3?v=1'); x.responseType = 'arraybuffer'; x.onload = function () { if (x.status === 200) ac.decodeAudioData(x.response, function (b) { MUS.b[n] = b; }, function () { }); }; x.send(); }); }
+  MUS.q = Math.random() < .5 ? 1 : 0; function trilha(t) { return MUS.q ? t.replace('cantina', 'tarantela') : t; }   // duas músicas: alterna a cada rodada
   function calaMusica(s) { if (!MUS.src) return; var a = ac.currentTime, g = MUS.g.gain; g.cancelScheduledValues(a); g.setValueAtTime(g.value, a); g.linearRampToValueAtTime(0, a + s); try { MUS.src.stop(a + s + .05); } catch (e) { } MUS.src = null; MUS.tipo = ''; }
   function tocaMusica(tipo, pos, quando, sobe) {
-    var b = ac.createBufferSource(), g = ac.createGain(), a = Math.max(ac.currentTime + .02, quando || 0); b.buffer = MUS.b[tipo]; if (tipo === 'cantina') { b.loop = true; b.loopStart = .5; b.loopEnd = 60.5; pos += .5; }
+    var b = ac.createBufferSource(), g = ac.createGain(), a = Math.max(ac.currentTime + .02, quando || 0); b.buffer = MUS.b[trilha(tipo)]; if (tipo === 'cantina') { b.loop = true; b.loopStart = .5; b.loopEnd = 60.5; pos += .5; }
     g.gain.setValueAtTime(sobe ? 0 : MUS.vol, a); if (sobe) g.gain.linearRampToValueAtTime(MUS.vol, a + sobe); b.connect(g); g.connect(ac.destination); b.start(a, pos); MUS.src = b; MUS.g = g; MUS.tipo = tipo; MUS.t = a; MUS.p = pos; MUS.v = 1;
   }
   function musica() {
-    carrega(); if (!ac || ac.state !== 'running' || !MUS.b.cantina || !MUS.b.cantina_final) return; var a = ac.currentTime, r = f.times ? f.times[0].resta : f.resta;
+    carrega(); if (!ac || ac.state !== 'running' || !MUS.b[trilha('cantina')] || !MUS.b[trilha('cantina_final')]) return; var a = ac.currentTime, r = f.times ? f.times[0].resta : f.resta;
     if (f.etapa !== 'jogo' || !MUS.on || !f.ativos().length) { if (f.etapa === 'fim' && MUS.tipo === 'cantina_final' && MUS.on) { MUS.src = null; MUS.tipo = ''; } else calaMusica(.4); return; }   // no fim da rodada, deixa o último acorde soar
     if (!MUS.src) return r > 60.2 ? tocaMusica('cantina', (60 - r % 60) % 60, 0, .5) : r > 1 ? tocaMusica('cantina_final', 60 - r, 0, .3) : null;
     if (a < MUS.t) return; var agora = MUS.p + (a - MUS.t) * MUS.v;
@@ -70,7 +71,7 @@
   function mostraMenu() { $('menu').hidden = false; $('menu').focus(); clearTimeout(tMenu); if (f.etapa === 'jogo' && $('entra').hidden) tMenu = setTimeout(function () { if (f.etapa === 'jogo') { $('menu').hidden = true; $('menu').blur(); } }, 6000); }
   // a partida acabou (ou todos saíram e ela parou): quem estava esperando entra
   function libera() { if (f.esp.length && (f.etapa !== 'jogo' || !f.ativos().length)) { f.libera(); sala(); } }
-  function comeca() { if (!f.pode()) return; f.comeca(); f.js.forEach(function (p) { p.c = null; }); sala(); }
+  function comeca() { if (!f.pode()) return; if (!MUS.src) MUS.q = 1 - MUS.q; f.comeca(); f.js.forEach(function (p) { p.c = null; }); sala(); }
   function estado(uid, o) {                                // contadores (a, d, cm) avisam cada toque, mesmo que um pacote se perca
     if (f.espera(uid) && quem[uid] && quem[uid].ss === o.ss) { quem[uid].pg = o.pg; return; } var dono = f.j(uid), k0 = f.casa(uid), p = k0 && k0.j(uid) || dono, q = quem[uid]; if (!dono) return; if (!q || q.ss !== o.ss) return;
     p.c = { x: o.x || 0, y: o.y || 0, u: o.u || 0 }; p.atraso = o.r || 0; q.pg = o.pg;
