@@ -1,5 +1,5 @@
 // Figurinhas que cada jogador escolhe (todos os jogos menos a Pizzaria): id, nome, cor do fundo. Mesma ordem de turma/rostos.webp (quadros de 192 px).
-window.ELENCO = [
+window.TURMA = window.ELENCO = [
   ["rafael", "Rafael", "#caecdb"],
   ["marcos", "Marcos", "#f8cfbd"],
   ["diego", "Diego", "#cbe2f0"],
