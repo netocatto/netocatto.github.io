@@ -22,6 +22,7 @@ button:disabled{opacity:.45}
 button:focus-visible{outline:4px solid #231b58;outline-offset:3px}
 #adm{margin:-12px 0 26px;padding:18px;border-radius:26px;background:rgba(255,255,255,.6);box-shadow:0 12px 28px rgba(70,50,160,.14)}#adm h2{font-size:22px}#adm>p{margin:6px 0 14px!important;font-size:16px!important}
 #jg{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:14px}#jg button{height:52px;font-size:17px;background:#fff;color:#231b58;border:2px solid #d9d2ff}#jg button:active{background:#4b3fe0;color:#fff}
+#bon{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}#bon button{height:auto;aspect-ratio:1;padding:0;border-radius:50%;border:4px solid transparent;background:url(../turma/rostos.webp?v=1) 0 0/2800% 100%;box-shadow:0 6px 14px rgba(70,50,160,.16)}#bon button[aria-pressed=true]{border-color:#4b3fe0;transform:scale(1.06)}label small{font-weight:500;opacity:.7}
 #adm .lin{display:flex;gap:8px}#adm .lin button{height:54px;font-size:18px}#fim{background:#fff;color:#b3132c;border:2px solid #f0c3cb}#fim.certo{background:#b3132c;color:#fff}#avA{min-height:22px;margin-top:10px;font-size:15px;font-weight:600}
 </style>
 </head>
@@ -33,6 +34,8 @@ button:focus-visible{outline:4px solid #231b58;outline-offset:3px}
   <input id="cod" type="text" maxlength="4" autocomplete="off" autocorrect="off" autocapitalize="characters" spellcheck="false" enterkeyhint="next">
   <label for="nome">Seu nome</label>
   <input id="nome" type="text" maxlength="14" autocomplete="off" spellcheck="false" enterkeyhint="go">
+  <label>Sua figurinha <small>(vale para todos os jogos)</small></label>
+  <div id="bon" role="group" aria-label="Sua figurinha"></div>
   <p id="av" role="status"></p>
   <button id="vai" disabled>Entrar</button>
 </form>
@@ -56,13 +59,16 @@ button:focus-visible{outline:4px solid #231b58;outline-offset:3px}
   </div>
   <button type="button" id="outro">Digitar outro código</button>
 </div>
-<script src="sessao.js?v=15"></script>
+<script src="../turma/elenco.js?v=1"></script>
+<script src="sessao.js?v=16"></script>
 <script>
 (function () {
   var S = window.Sessao, $ = function (i) { return document.getElementById(i); }, cod = $('cod'), nome = $('nome'), vai = $('vai'), par = new URLSearchParams(location.search), banco = null, para = [], vez = 0, veio = par.has('de');
   var limpa = function (t) { return String(t || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 4); };
   function diz(t, ruim) { $('av').textContent = t; $('av').className = ruim ? 'ruim' : ''; }
-  var falta = function () { return limpa(cod.value).length < 4 || !S.limpaNome(nome.value); };
+  var bon = S.temBoneco() ? S.boneco() : '';
+  ELENCO.forEach(function (e, i) { var b = document.createElement('button'); b.type = 'button'; b.dataset.b = e[0]; b.setAttribute('aria-label', e[1]); b.setAttribute('aria-pressed', e[0] === bon); b.style.backgroundPosition = (i * 100 / (ELENCO.length - 1)).toFixed(3) + '% 0'; b.onclick = function () { bon = e[0]; [].forEach.call($('bon').children, function (x) { x.setAttribute('aria-pressed', x === b); }); vai.disabled = falta(); }; $('bon').appendChild(b); });
+  var falta = function () { return limpa(cod.value).length < 4 || !S.limpaNome(nome.value) || !bon; };
   function solta() { para.forEach(function (p) { p(); }); para = []; }
   function digita(msg) { solta(); vez++; $('sen').hidden = true; $('f').hidden = false; $('esp').hidden = true; vai.disabled = falta(); diz(msg || '', !!msg); cod.focus(); if (msg) cod.select(); try { history.replaceState(null, '', location.pathname + (par.has('aba') ? '?aba=1' : '')); } catch (e) { } }
   // TV bloqueada: o primeiro que chega digita a senha; depois disso ninguém mais precisa
@@ -82,7 +88,7 @@ button:focus-visible{outline:4px solid #231b58;outline-offset:3px}
 
   // procura o jogo que está aberto na TV desta sessão; se ela está no menu, espera e entra sozinho quando um jogo abrir
   function entra() {
-    var c = limpa(cod.value), eu; if (falta()) { (c.length < 4 ? cod : nome).focus(); return; } S.nome(nome.value); eu = ++vez; solta(); vai.disabled = true; diz('Procurando a sala…');
+    var c = limpa(cod.value), eu; if (falta()) { if (c.length < 4) cod.focus(); else if (!S.limpaNome(nome.value)) nome.focus(); else diz('Escolha sua figurinha.', true); return; } S.nome(nome.value); S.boneco(bon); eu = ++vez; solta(); vai.disabled = true; diz('Procurando a sala…');
     banco = banco || S.conecta('../'); var demora = setTimeout(function () { if (eu === vez) diz('A internet está lenta. Ainda procurando…'); }, 7000);
     banco.then(function (db) {
       if (eu !== vez) return; clearTimeout(demora); var achou = false, sabe = false;

@@ -124,7 +124,10 @@
   var MEM = function () { return aba ? sessionStorage : localStorage; };       // ?aba=1 é outra pessoa no mesmo navegador
   function pega(m, k) { try { return m().getItem(k); } catch (e) { return null; } }
   S.lembra = function (sala) { try { MEM().setItem('ses_cel', S.curto(sala)); } catch (e) { } };
-  S.conhece = function (sala) { return pega(MEM, 'ses_cel') === S.curto(sala) && !!S.nome(); };
+  S.conhece = function (sala) { return pega(MEM, 'ses_cel') === S.curto(sala) && !!S.nome() && S.temBoneco(); };
+  // a figurinha também é escolhida uma vez só, ao entrar na sessão, e vale para todos os jogos (a Pizzaria tem os bonecos dela)
+  S.boneco = function (b) { if (b === undefined) return pega(MEM, 'ses_bon') || ''; try { MEM().setItem('ses_bon', b); } catch (e) { } };
+  S.temBoneco = function () { var b = S.boneco(); return !!b && (!G.ELENCO || G.ELENCO === G.ELENCO_PIZZA || G.ELENCO.some(function (e) { return e[0] === b; })); };
   S.limpaNome = function (t) { return String(t || '').replace(/\s+/g, ' ').trim().slice(0, 14); };
   // um nome só para todos os jogos (os nomes guardados antes desta versão também valem)
   S.nome = function (n) {
