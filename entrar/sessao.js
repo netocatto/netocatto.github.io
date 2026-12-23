@@ -3,7 +3,7 @@
 (function (G) {
   var JOGOS = {                                            // letra: nome e endereço no celular
     D: ['Desenha Aí!', '../desenha-ai/?sala='], T: ['Telefone sem fio', '../desenha-ai/?jogo=telefone&sala='], B: ['Jogo das Bandeiras', '../desenha-ai/?jogo=bandeiras&sala='],
-    M: ['Qual é a música?', '../qual-e-a-musica-tv/?sala='], P: ['Pizzaria', '../pizza/celular.html?sala='], E: ['Escape', '../escape/celular.html?sala='], C: ['Dominó de baralho', '../domino-baralho/celular.html?sala='], R: ['Rummikub', '../rummikub/celular.html?sala='], K: ['Truco', '../truco-boteco/celular.html?sala='], N: ['Nave Dorme', '../nave-dorme/celular.html?sala='], S: ['Sherlock', '../detetive/celular.html?sala='], J: ['Pirata Maluco', '../pirata-maluco/celular.html?sala='], G: ['Brasil em Jogo', '../brasil-em-jogo/celular.html?sala=']
+    M: ['Qual é a música?', '../qual-e-a-musica-tv/?sala='], P: ['Pizzaria', '../pizza/celular.html?sala='], E: ['Escape', '../escape/celular.html?sala='], C: ['Dominó de baralho', '../domino-baralho/celular.html?sala='], R: ['Rummikub', '../rummikub/celular.html?sala='], K: ['Truco', '../truco-boteco/celular.html?sala='], N: ['Nave Dorme', '../nave-dorme/celular.html?sala='], S: ['Sherlock', '../detetive/celular.html?sala='], J: ['Pirata Maluco', '../pirata-maluco/celular.html?sala='], G: ['Brasil em Jogo', '../brasil-em-jogo/celular.html?sala='], F: ['Segue o Fluxo', '../segue-o-fluxo/celular.html?sala=']
   };
   var RENOVA = 2 * 3600e3, VELHA = 12 * 3600e3, S = { JOGOS: JOGOS }, atual = null, saindo = false;
   function le(k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } }
